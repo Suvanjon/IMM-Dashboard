@@ -1,0 +1,997 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Injection Molding IoT Dashboard</title>
+  <style>
+    :root {
+      --bg-deep: #e8eef4;
+      --bg-panel: #ffffff;
+      --bg-card: #f4f8fc;
+      --border-cyan: #bcdad2;
+      --border-glow: #007a6b;
+      --cyan: #00695c;
+      --teal: #00897a;
+      --orange: #ff8a00;
+      --amber: #e6a23c;
+      --text-main: #16222e;
+      --text-dim: #53697c;
+      --danger: #d8402e;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Cambria", "Cambria Math", Georgia, "Times New Roman", serif;
+    }
+
+    body {
+      background: radial-gradient(circle at 50% 0%, #ffffff 0%, #e3ecf5 58%, #d6e3ee 100%);
+      color: var(--text-main);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* App Shell */
+    .app {
+      display: grid;
+      grid-template-columns: 72px 1fr;
+      grid-template-rows: 64px 1fr;
+      min-height: 100vh;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      grid-row: 1 / -1;
+      background: linear-gradient(180deg, #ffffff 0%, #eef4fa 100%);
+      border-right: 1px solid #d5e2ec;
+      box-shadow: 2px 0 12px rgba(30, 60, 90, 0.08);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px 0;
+      gap: 14px;
+      z-index: 10;
+    }
+
+    .logo {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #00897a, #00463d);
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      color: #ffffff;
+      box-shadow: 0 4px 10px rgba(0, 105, 92, 0.35);
+      margin-bottom: 10px;
+    }
+
+    .nav-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      border: 1px solid #cfdde8;
+      background: #ffffff;
+      color: #53697c;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      font-size: 18px;
+      transition: 0.2s;
+      box-shadow: 0 2px 5px rgba(30, 60, 90, 0.07);
+    }
+
+    .nav-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+
+    .nav-btn.active {
+      background: linear-gradient(135deg, #00897a, #00695c);
+      color: #ffffff;
+      border-color: #00b8a0;
+      box-shadow: 0 4px 12px rgba(0, 105, 92, 0.4);
+    }
+
+    .nav-btn.orange-outline {
+      border-color: var(--orange);
+      color: var(--orange);
+    }
+
+    /* Header */
+    .header {
+      grid-column: 2;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 22px;
+      background: linear-gradient(180deg, #ffffff 0%, #eef4fa 100%);
+      border-bottom: 1px solid #d5e2ec;
+      box-shadow: 0 2px 10px rgba(30, 60, 90, 0.06);
+      position: relative;
+    }
+
+    .header::after {
+      content: "";
+      position: absolute;
+      bottom: -1px;
+      left: 25%;
+      width: 50%;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+      box-shadow: 0 1px 6px rgba(0, 150, 200, 0.5);
+    }
+
+    .header-left {
+      font-weight: 700;
+      letter-spacing: 1.2px;
+      font-size: 15px;
+      color: #35556b;
+    }
+
+    .brand-logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-logo-img {
+      height: 40px;
+      width: auto;
+      display: block;
+      border-radius: 6px;
+      box-shadow: 0 2px 8px rgba(30, 60, 90, 0.16);
+      background: #ffffff;
+      padding: 3px;
+    }
+
+    .header-center {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 2px;
+      color: #16222e;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8);
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      font-size: 13px;
+      color: #3d5c73;
+    }
+
+    .live-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 8px var(--cyan);
+      margin-right: 6px;
+      animation: pulse 1.4s infinite;
+    }
+
+    .live-dot.off { background: var(--danger); box-shadow: 0 0 8px var(--danger); }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.75); }
+    }
+
+    /* Main Grid */
+    .main {
+      grid-column: 2;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      background-image:
+        linear-gradient(rgba(0, 105, 92, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 105, 92, 0.03) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+
+    /* Shared Panel Styling */
+    .panel {
+      background:
+        radial-gradient(120% 70% at 50% -12%, rgba(255, 255, 255, 0.75) 0%, rgba(255, 255, 255, 0) 58%),
+        linear-gradient(180deg, #ffffff 0%, #f3faf7 42%, #e1ede7 100%);
+      border: 1px solid #c1d7ce;
+      border-radius: 14px;
+      padding: 12px 14px;
+      position: relative;
+      box-shadow:
+        0 1px 2px rgba(30, 60, 90, 0.06),
+        0 6px 14px rgba(30, 60, 90, 0.10),
+        0 18px 34px rgba(30, 60, 90, 0.13),
+        inset 0 1px 0 rgba(255, 255, 255, 0.9),
+        inset 0 -4px 8px rgba(0, 70, 60, 0.06);
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .panel:hover {
+      transform: translateY(-3px);
+      box-shadow:
+        0 2px 4px rgba(30, 60, 90, 0.07),
+        0 10px 20px rgba(30, 60, 90, 0.13),
+        0 26px 46px rgba(30, 60, 90, 0.18),
+        inset 0 1px 0 rgba(255, 255, 255, 0.95),
+        inset 0 -4px 8px rgba(0, 70, 60, 0.06);
+    }
+
+    .panel::before {
+      content: "";
+      position: absolute;
+      top: -1px;
+      left: 14px;
+      width: 38px;
+      height: 3px;
+      border-radius: 2px;
+      background: linear-gradient(90deg, var(--cyan), var(--teal));
+      box-shadow: 0 2px 6px rgba(0, 105, 92, 0.4);
+    }
+
+    .panel.orange-accent::before {
+      background: linear-gradient(90deg, var(--orange), var(--amber));
+      box-shadow: 0 2px 6px rgba(255, 138, 0, 0.4);
+    }
+
+    /* Top KPI Row */
+    .kpi-row {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr 1fr 1fr;
+      gap: 12px;
+    }
+
+    .oee-row {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .kpi-card {
+      min-height: 132px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .kpi-title {
+      font-size: 12px;
+      letter-spacing: 0.8px;
+      color: #35556b;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+
+    .kpi-title span:last-child {
+      color: var(--text-dim);
+      font-weight: 500;
+    }
+
+    .kpi-main {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 6px 0;
+    }
+
+    .ring {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      border: 4px solid #cfdee8;
+      border-top-color: var(--cyan);
+      border-right-color: var(--cyan);
+      border-bottom-color: var(--orange);
+      display: grid;
+      place-items: center;
+      font-size: 18px;
+      color: var(--cyan);
+      box-shadow: 0 3px 8px rgba(0, 105, 92, 0.18);
+      flex-shrink: 0;
+    }
+
+    .kpi-value {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      color: var(--text-main);
+      line-height: 1;
+    }
+
+    .kpi-value small {
+      font-size: 16px;
+      color: var(--cyan);
+      margin-left: 2px;
+    }
+
+    .kpi-status {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--cyan);
+      letter-spacing: 1px;
+    }
+
+    .kpi-status.stop { color: var(--orange); }
+
+    .ct-label {
+      font-size: 11px;
+      color: var(--text-dim);
+      letter-spacing: 1px;
+      margin-top: 3px;
+      text-transform: uppercase;
+    }
+
+    /* Machine status counts (equal-size numbers) */
+    .machine-counts {
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      margin: 8px 0 10px;
+    }
+
+    .machine-count {
+      text-align: center;
+    }
+
+    .mc-value {
+      font-size: 26px;
+      font-weight: 800;
+      color: var(--text-main);
+      line-height: 1;
+      letter-spacing: 0.5px;
+    }
+
+    .mc-label {
+      font-size: 10px;
+      color: var(--text-dim);
+      letter-spacing: 1px;
+      margin-top: 5px;
+      text-transform: uppercase;
+    }
+
+    .kpi-title span.status-badge {
+      color: var(--cyan);
+      font-weight: 700;
+      letter-spacing: 1px;
+    }
+
+    .kpi-title span.status-badge.stop {
+      color: var(--orange);
+    }
+
+    /* Segmented progress / bars */
+    .bar-track {
+      height: 6px;
+      background: #dbe6ee;
+      border-radius: 4px;
+      overflow: hidden;
+      margin-top: 4px;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 4px;
+      background: linear-gradient(90deg, var(--teal), var(--cyan));
+      box-shadow: 0 1px 4px rgba(0, 105, 92, 0.4);
+      transition: width 0.6s ease;
+    }
+
+    .bar-fill.orange {
+      background: linear-gradient(90deg, #d97706, var(--orange));
+      box-shadow: 0 0 8px var(--orange);
+    }
+
+    .segments {
+      display: flex;
+      gap: 4px;
+      margin-top: 4px;
+    }
+
+    .segments i {
+      flex: 1;
+      height: 7px;
+      border-radius: 2px;
+      background: #d5e2ec;
+    }
+
+    .segments i.on {
+      background: var(--cyan);
+      box-shadow: 0 0 6px var(--cyan);
+    }
+
+    .segments i.on.orange {
+      background: var(--orange);
+      box-shadow: 0 0 6px var(--orange);
+    }
+
+    .kpi-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 6px;
+    }
+
+    .mini-label {
+      font-size: 9px;
+      color: var(--text-dim);
+      line-height: 1.35;
+      letter-spacing: 0.5px;
+    }
+
+    .mini-label b { color: var(--cyan); }
+
+    .pill {
+      font-size: 9px;
+      font-weight: 800;
+      padding: 5px 9px;
+      border-radius: 4px;
+      background: var(--cyan);
+      color: #ffffff;
+      letter-spacing: 0.6px;
+      box-shadow: 0 2px 6px rgba(0, 105, 92, 0.3);
+    }
+
+    .pill.outline {
+      background: transparent;
+      border: 1px solid #bcdad2;
+      color: var(--cyan);
+    }
+
+    .pill.stop {
+      background: var(--orange);
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(255, 138, 0, 0.35);
+    }
+
+    /* Middle Row: Gauges + Pressure Panel */
+    .middle-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr) 1.35fr;
+      gap: 12px;
+    }
+
+    .gauge-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 188px;
+    }
+
+    .card-heading {
+      width: 100%;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      color: #c7eefb;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .gauge-wrap {
+      position: relative;
+      width: 155px;
+      height: 115px;
+      display: grid;
+      place-items: center;
+    }
+
+    .gauge-svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    .gauge-center {
+      position: absolute;
+      bottom: 6px;
+      text-align: center;
+    }
+
+    .gauge-center .num {
+      font-size: 27px;
+      font-weight: 800;
+      color: #fff;
+      line-height: 1;
+    }
+
+    .gauge-center .unit {
+      font-size: 12px;
+      color: var(--text-dim);
+      margin-top: 2px;
+    }
+
+    /* Pressure right panel */
+    .pressure-panel {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .pressure-top {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .mini-circle {
+      background: rgba(8, 30, 52, 0.8);
+      border: 1px solid #184a69;
+      border-radius: 8px;
+      padding: 6px 4px;
+      text-align: center;
+      font-size: 11px;
+    }
+
+    .mini-circle strong {
+      display: block;
+      font-size: 14px;
+      color: var(--cyan);
+      margin-top: 3px;
+    }
+
+    .pressure-controls {
+      display: grid;
+      grid-template-columns: 1fr 2fr 1.2fr;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .control-btn {
+      background: #0e3250;
+      border: 1px solid #24739b;
+      color: #9cdcf3;
+      border-radius: 5px;
+      padding: 9px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      text-align: center;
+      cursor: default;
+    }
+
+    .control-btn.orange {
+      background: linear-gradient(135deg, #ff9d1e, #e07800);
+      color: #161000;
+      border: none;
+      box-shadow: 0 0 10px rgba(255, 157, 30, 0.4);
+    }
+
+    .control-btn.orange.off {
+      background: #123551;
+      color: #6ea8c4;
+      box-shadow: none;
+      border: 1px solid #24739b;
+    }
+
+    /* Bottom Row: Charts + Alarm */
+    .bottom-row {
+      display: grid;
+      grid-template-columns: 1.35fr 1.25fr;
+      gap: 12px;
+      flex: 1;
+      min-height: 235px;
+    }
+
+    .chart-panel {
+      display: flex;
+      flex-direction: column;
+      min-height: 230px;
+    }
+
+    .chart-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+    }
+
+    .legend {
+      display: flex;
+      gap: 12px;
+      font-size: 10px;
+      color: var(--text-dim);
+      align-items: center;
+    }
+
+    .legend i {
+      display: inline-block;
+      width: 14px;
+      height: 4px;
+      border-radius: 2px;
+      margin-right: 4px;
+      vertical-align: middle;
+    }
+
+    .chart-container {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      min-height: 165px;
+    }
+
+    /* Alarm Side Panel */
+    .alarm-panel {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border-color: #2a5c7c;
+    }
+
+    .alarm-title {
+      color: var(--orange);
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .alarm-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 0;
+      border-bottom: 1px dashed rgba(110, 168, 196, 0.25);
+      font-size: 11px;
+      letter-spacing: 0.6px;
+      color: #bfe9f8;
+      font-weight: 600;
+    }
+
+    .alarm-item:last-child { border-bottom: none; }
+
+    .alarm-icon {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 1px solid var(--orange);
+      color: var(--orange);
+      display: grid;
+      place-items: center;
+      font-size: 11px;
+      flex-shrink: 0;
+    }
+
+    .alarm-icon.ok { border-color: var(--teal); color: var(--teal); }
+
+    .watermark {
+      text-align: right;
+      font-size: 19px;
+      font-weight: 800;
+      color: rgba(160, 215, 235, 0.35);
+      letter-spacing: 1px;
+      margin-top: 6px;
+    }
+
+    /* Run/Stop + Cavity settings panel */
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 7px 0;
+      border-bottom: 1px dashed rgba(0, 105, 92, 0.16);
+      font-size: 11px;
+      letter-spacing: 0.6px;
+      color: #35556b;
+      font-weight: 600;
+    }
+
+    .stat-row b { color: var(--text-main); font-size: 13px; }
+    .stat-row:last-child { border-bottom: none; }
+
+    .cavity-box {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .cavity-box input {
+      width: 58px;
+      background: #ffffff;
+      border: 1px solid #bcdad2;
+      border-radius: 6px;
+      color: var(--text-main);
+      font-weight: 800;
+      font-size: 13px;
+      padding: 6px 8px;
+      text-align: center;
+      box-shadow: inset 0 1px 3px rgba(30, 60, 90, 0.08);
+    }
+
+    .cavity-box button {
+      background: linear-gradient(135deg, var(--teal), var(--cyan));
+      border: none;
+      border-radius: 6px;
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 11px;
+      padding: 7px 12px;
+      cursor: pointer;
+      letter-spacing: 0.6px;
+      box-shadow: 0 2px 6px rgba(0, 105, 92, 0.3);
+    }
+
+    .cavity-box button:hover { box-shadow: 0 4px 12px rgba(0, 105, 92, 0.45); }
+
+    .hint {
+      font-size: 9px;
+      color: var(--text-dim);
+      margin-top: 6px;
+      line-height: 1.35;
+    }
+
+    /* Responsive */
+    @media (max-width: 1200px) {
+      .kpi-row { grid-template-columns: repeat(3, 1fr); }
+      .middle-row { grid-template-columns: repeat(2, 1fr); }
+      .bottom-row { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 780px) {
+      .app { grid-template-columns: 1fr; grid-template-rows: auto auto 1fr; }
+      .sidebar { flex-direction: row; grid-row: 1; grid-column: 1; padding: 8px; overflow-x: auto; }
+      .header { grid-column: 1; flex-wrap: wrap; height: auto; padding: 10px; gap: 6px; }
+      .main { grid-column: 1; }
+      .kpi-row, .middle-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Left Sidebar -->
+    <aside class="sidebar">
+      <div class="logo">⬢</div>
+      <button class="nav-btn active" title="Dashboard" data-target="top">⌂</button>
+      <button class="nav-btn" title="Machine / Pressures" data-target="pressures">◈</button>
+      <button class="nav-btn" title="Production / Quality" data-target="settings">✓</button>
+      <button class="nav-btn" title="Charts / Trends" data-target="trends">◉</button>
+      <button class="nav-btn" title="Settings / Cavity" data-target="settings">⚙️</button>
+      <button class="nav-btn orange-outline" title="Alerts" data-target="alarms">⚠️</button>
+    </aside>
+
+    <!-- Top Header -->
+    <header class="header" id="top">
+      <div class="header-left">
+        <div class="brand-logo">
+          <img class="brand-logo-img" src="/logo.jpg" alt="Akij Light Engineering" />
+        </div>
+      </div>
+      <div class="header-center">INJECTION MOLDING IOT DASHBOARD</div>
+      <div class="header-right">
+        <span><i class="live-dot" id="liveDot"></i><span id="liveText">LIVE</span></span>
+        <span id="clock">--:--:--</span>
+      </div>
+    </header>
+
+    <!-- Main Dashboard Content -->
+    <main class="main">
+      <!-- Top KPI Row -->
+      <section class="kpi-row">
+        <!-- Machine Status -->
+        <div class="panel orange-accent kpi-card">
+          <div class="kpi-title">
+            <span>◆ MACHINE STATUS:</span>
+            <span id="machineStatusPill">--</span>
+          </div>
+          <div class="machine-counts">
+            <div class="machine-count">
+              <div class="mc-value" id="machineTotal">--</div>
+              <div class="mc-label">TOTAL</div>
+            </div>
+            <div class="machine-count">
+              <div class="mc-value" id="machineRunning">--</div>
+              <div class="mc-label">RUNNING</div>
+            </div>
+            <div class="machine-count">
+              <div class="mc-value" id="machineStopped">--</div>
+              <div class="mc-label">STOPPED</div>
+            </div>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill orange" id="runBar" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- Cycle Time / Shot Count -->
+        <div class="panel kpi-card">
+          <div class="kpi-title">
+            <span>◉ CYCLE TIME</span>
+            <span id="ctBadge">1</span>
+          </div>
+          <div class="kpi-main">
+            <div class="ring">⏱️</div>
+            <div>
+              <div class="kpi-value" id="cycleSecBig">--<small>s</small></div>
+              <div class="ct-label">CT</div>
+            </div>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill" id="ctBar" style="width: 0%"></div>
+          </div>
+          <div class="kpi-footer">
+            <div class="mini-label">SHOT COUNT<br><b id="shotCountSmall">--</b></div>
+            <span class="pill">SHOT</span>
+          </div>
+        </div>
+
+        <!-- Production -->
+        <div class="panel kpi-card" id="settings">
+          <div class="kpi-title">
+            <span>◉ PRODUCTION</span>
+            <span>LIVE</span>
+          </div>
+          <div class="stat-row"><span>TOTAL SHOTS</span><b id="sumShots">--</b></div>
+          <div class="stat-row"><span>TOTAL PIECES</span><b id="sumPieces">--</b></div>
+          <div class="cavity-box">
+            <span class="mini-label">MOLD CAVITY</span>
+            <input id="cavityInput" type="number" min="1" max="999" value="2" />
+            <button id="cavityBtn">UPDATE</button>
+          </div>
+          <div class="hint">MACHINE CLOCK <span id="opcClock">--</span></div>
+        </div>
+
+        <!-- Run / Stop Time -->
+        <div class="panel kpi-card">
+          <div class="kpi-title">
+            <span>⚡ RUN / STOP TIME</span>
+            <span>LIVE</span>
+          </div>
+          <div class="stat-row"><span>RUN TIME</span><b id="sumRun">--:--:--</b></div>
+          <div class="stat-row"><span>STOP TIME</span><b id="sumStop">--:--:--</b></div>
+          <div class="stat-row"><span>UTILIZATION</span><b id="sumUtil">--%</b></div>
+        </div>
+
+      </section>
+
+      <!-- Second Line: Rejection Qty + OEE -->
+      <section class="kpi-row oee-row">
+        <!-- Rejection Qty -->
+        <div class="panel kpi-card">
+          <div class="kpi-title">
+            <span>◉ REJECTION QTY</span>
+            <span>SHIFT</span>
+          </div>
+          <div class="kpi-main">
+            <div class="ring">🚫</div>
+            <div class="kpi-value" id="rejectionVal">--</div>
+          </div>
+          <div class="cavity-box">
+            <input id="rejectionInput" type="number" min="0" value="0" />
+            <button id="rejectionBtn">UPDATE</button>
+          </div>
+        </div>
+
+        <!-- OEE -->
+        <div class="panel kpi-card">
+          <div class="kpi-title">
+            <span>◉ OEE</span>
+            <span>%</span>
+          </div>
+          <div class="kpi-main">
+            <div class="ring">📈</div>
+            <div>
+              <div class="kpi-value" id="oeeVal">--<small>%</small></div>
+              <div class="ct-label">OVERALL EFFECTIVENESS</div>
+            </div>
+          </div>
+          <div class="stat-row"><span>AVAILABILITY</span><b id="oeeAvail">--%</b></div>
+          <div class="stat-row"><span>PERFORMANCE</span><b id="oeePerf">--%</b></div>
+          <div class="stat-row"><span>QUALITY</span><b id="oeeQuality">--%</b></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const fmt = (v, d = 1) => (v === null || v === undefined || !isFinite(Number(v))) ? '--' : Number(v).toFixed(d);
+    const int = (v) => (v === null || v === undefined || !isFinite(Number(v))) ? '--' : Math.round(Number(v)).toLocaleString();
+    const pct = (v, max) => v == null || !max ? 0 : Math.max(0, Math.min(100, (v / max) * 100));
+    const hms = (ms) => {
+      const s = Math.floor((ms || 0) / 1000);
+      return [Math.floor(s / 3600), Math.floor((s % 3600) / 60), s % 60].map(x => String(x).padStart(2, '0')).join(':');
+    };
+
+    const el = (id) => document.getElementById(id);
+    const setText = (id, v) => { el(id).textContent = v; };
+    const setHTML = (id, v) => { el(id).innerHTML = v; };
+
+    function setBar(id, v) { el(id).style.width = Math.max(0, Math.min(100, v)).toFixed(1) + '%'; }
+
+    let cavityInputFocused = false;
+    el('cavityInput').addEventListener('focus', () => cavityInputFocused = true);
+    el('cavityInput').addEventListener('blur', () => cavityInputFocused = false);
+    el('cavityBtn').addEventListener('click', async () => {
+      const v = Number(el('cavityInput').value);
+      if (!Number.isFinite(v) || v < 1 || v > 999) return;
+      const res = await fetch('/api/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cavity: Math.round(v) }) });
+      const j = await res.json();
+      el('cavityInput').value = j.cavity;
+    });
+
+    let rejectionInputFocused = false;
+    el('rejectionInput').addEventListener('focus', () => rejectionInputFocused = true);
+    el('rejectionInput').addEventListener('blur', () => rejectionInputFocused = false);
+    el('rejectionBtn').addEventListener('click', async () => {
+      const v = Number(el('rejectionInput').value);
+      if (!Number.isFinite(v) || v < 0) return;
+      const res = await fetch('/api/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ rejectionQty: Math.round(v) }) });
+      const j = await res.json();
+      el('rejectionInput').value = j.rejectionQty;
+    });
+
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const t = el(btn.dataset.target);
+        if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
+
+    function render(d) {
+      const c = d.computed || {};
+      const ok = d.ok !== false;
+      const hasData = !!d.data;
+      setText('clock', new Date().toLocaleTimeString());
+      el('liveDot').classList.remove('off');
+      setText('liveText', 'LIVE');
+
+      // KPI row — machine status counts (single machine monitored)
+      setText('machineTotal', 1);
+      setText('machineRunning', hasData ? (c.running ? 1 : 0) : '--');
+      setText('machineStopped', hasData ? (c.running ? 0 : 1) : '--');
+      const sp = el('machineStatusPill');
+      sp.classList.add('status-badge');
+      sp.textContent = hasData ? (c.running ? 'RUNNING' : 'STOPPED') : '--';
+      sp.classList.toggle('stop', hasData && !c.running);
+      const totalMs = (c.runMs || 0) + (c.stopMs || 0);
+      setBar('runBar', totalMs ? pct(c.runMs, totalMs) : (c.running ? 100 : 0));
+
+      setHTML('cycleSecBig', c.ctSec == null ? '--' : fmt(c.ctSec, 2) + '<small>s</small>');
+      setText('shotCountSmall', int(c.shots));
+      setBar('ctBar', pct(c.ctSec, 35));
+
+      if (!cavityInputFocused && c.cavity != null) el('cavityInput').value = c.cavity;
+
+      // Production summary
+      setText('sumShots', int(c.shots));
+      setText('sumPieces', int(c.pieces));
+      setText('sumRun', hms(c.runMs));
+      setText('sumStop', hms(c.stopMs));
+      setText('sumUtil', totalMs ? Math.round(pct(c.runMs, totalMs)) + '%' : '--%');
+      setText('opcClock', d.ts ? new Date(d.ts).toLocaleTimeString() : '--');
+
+      // Rejection + OEE
+      setText('rejectionVal', c.rejectionQty == null ? '--' : int(c.rejectionQty));
+      if (!rejectionInputFocused && c.rejectionQty != null) el('rejectionInput').value = c.rejectionQty;
+      setHTML('oeeVal', c.oee == null ? '--' : Math.round(c.oee * 100) + '<small>%</small>');
+      setText('oeeAvail', c.availability == null ? '--%' : Math.round(c.availability * 100) + '%');
+      setText('oeePerf', c.performance == null ? '--%' : Math.round(c.performance * 100) + '%');
+      setText('oeeQuality', c.quality == null ? '--%' : Math.round(c.quality * 100) + '%');
+    }
+
+    async function poll() {
+      try {
+        const res = await fetch('/api/data', { cache: 'no-store' });
+        const d = await res.json();
+        render(d);
+      } catch (e) {
+        // keep showing LIVE and the last-known values; refresh resumes automatically
+      }
+    }
+    poll();
+    setInterval(poll, 200);
+  </script>
+</body>
+</html>

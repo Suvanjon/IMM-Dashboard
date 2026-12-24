@@ -1,0 +1,419 @@
+import http from "http";
+import fs from "fs";
+import path from "path";
+import { fileURLToPath } from "url";
+import { OPCUAClient, AttributeIds } from "node-opcua";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const endpoint = process.env.OPCUA_ENDPOINT || "opc.tcp://192.168.0.15:4840";
+// HMI setting "ProdCnt/Mold" (cavities). The OPC UA tag "Mold Cavity Num" reads 1 on this controller,
+// so the dashboard uses this configurable value (default 2) for cavity/pieces calculations.
+let cavitySetting = Number(process.env.CAVITY || 2);
+let rejectionQty = Number(process.env.REJECTION_QTY || 0);
+let idealCycleSec = Number(process.env.IDEAL_CYCLE_SEC || 25);
+try {
+  const cfg = JSON.parse(fs.readFileSync(path.join(__dirname, "cfg.json"), "utf8"));
+  if (Number.isFinite(Number(cfg.cavity)) && Number(cfg.cavity) > 0) cavitySetting = Math.round(Number(cfg.cavity));
+  if (Number.isFinite(Number(cfg.rejectionQty)) && Number(cfg.rejectionQty) >= 0) rejectionQty = Number(cfg.rejectionQty);
+  if (Number.isFinite(Number(cfg.idealCycleSec)) && Number(cfg.idealCycleSec) > 0) idealCycleSec = Number(cfg.idealCycleSec);
+} catch {}
+let cavityOpcBaseline = null;
+
+// Poll interval and per-attempt timeout (ms). A short timeout keeps the poll loop
+// responsive so offline->online recovery is detected in ~0.5s.
+const POLL_INTERVAL_MS = Number(process.env.POLL_INTERVAL_MS || 100);
+const CONNECT_TIMEOUT_MS = Number(process.env.CONNECT_TIMEOUT_MS || 500);
+// Persist last-known data across restarts so the dashboard always keeps showing data.
+const STATE_FILE = path.join(__dirname, "state.json");
+
+const nodes = [
+  ["CycTime_Low", "ns=1;i=1441823"],
+  ["CycTime_Hi", "ns=1;i=1441838"],
+  ["ProdTime_Low", "ns=1;i=1441837"],
+  ["ProdTime_Hi", "ns=1;i=1441801"],
+  ["OpenCnt_Low", "ns=1;i=538312707"],
+  ["OpenCnt_Hi", "ns=1;i=538312706"],
+  ["InjectTime", "ns=1;i=269877250"],
+  ["ChargeTime", "ns=1;i=269877258"],
+  ["CloseTime", "ns=1;i=538312711"],
+  ["OpenTime", "ns=1;i=538312718"],
+  ["EjectTime", "ns=1;i=555089922"],
+  ["MaxInjPrs", "ns=1;i=269877268"],
+  ["MaxHoldPrs", "ns=1;i=269877269"],
+  ["InjectPos", "ns=1;i=118882306"],
+  ["MoldCavityNum", "ns=1;i=4244635818"],
+  ["WorkOrder_Low", "ns=1;i=4244635819"],
+  ["WorkOrder_Hi", "ns=1;i=4244635835"],
+  ["TotalNum_Low", "ns=1;i=4279238701"],
+  ["TotalNum_Hi", "ns=1;i=4279238706"],
+  ["MachineAlarm", "ns=1;i=4279238703"],
+  ["TrainState", "ns=1;i=4279238702"],
+  ["OperateState", "ns=1;i=1441794"],
+  ["Alarm1", "ns=1;i=4279238665"],
+  ["Alarm2", "ns=1;i=4279238666"],
+  ["Temp1Real", "ns=1;i=236322819"],
+  ["Temp2Real", "ns=1;i=236322820"],
+  ["Temp3Real", "ns=1;i=236322821"],
+  ["Temp4Real", "ns=1;i=236322822"],
+  ["Temp5Real", "ns=1;i=236322823"],
+  ["Temp6Real", "ns=1;i=236322824"],
+  ["Temp7Real", "ns=1;i=236322825"],
+  ["Temp1Set", "ns=1;i=236126209"],
+  ["Temp2Set", "ns=1;i=236126210"],
+  ["Temp3Set", "ns=1;i=236126211"],
+  ["Temp4Set", "ns=1;i=236126212"],
+  ["Temp5Set", "ns=1;i=236126213"],
+  ["Temp6Set", "ns=1;i=236126214"],
+  ["Temp7Set", "ns=1;i=236126215"],
+  ["InjPrs1Set", "ns=1;i=269746176"],
+  ["HoldPrs1Set", "ns=1;i=269746186"],
+  ["ChargePrs1Set", "ns=1;i=269746246"],
+  ["BackPrs1Set", "ns=1;i=269746251"],
+  ["TurnHoldPrs", "ns=1;i=269877255"],
+  ["ClampMoldPos", "ns=1;i=118882307"],
+];
+
+function n(v){ return (v === null || v === undefined) ? null : Number(v); }
+function pairVal(low, hi){
+  const l=n(low), h=n(hi);
+  if(l===null && h===null) return null;
+  return (l??0) + (h??0)*65536;
+}
+
+// OEE = Availability x Performance x Quality
+function computeOee(runMs, stopMs, ctSec, pieces, rejection, idealCycle){
+  const total = (runMs || 0) + (stopMs || 0);
+  const availability = total > 0 ? (runMs || 0) / total : 0;
+  const performance = (ctSec != null && ctSec > 0) ? Math.min((idealCycle || 0) / ctSec, 1) : 0;
+  const quality = (pieces != null && pieces > 0) ? Math.max(0, 1 - (rejection || 0) / pieces) : 0;
+  const oee = availability * performance * quality;
+  return { availability, performance, quality, oee };
+}
+
+const state = {
+  last: null,
+  lastSuccessAt: null,
+  lastError: null,
+  history: [], // {ts, ct, shots, alarm, running}
+  hourly: {},  // key "YYYY-MM-DD HH:00" -> {label, shots, startShots, lastShots, produced, pieces}
+  runMs: 0,
+  stopMs: 0,
+  shiftStartTs: null,
+  lastSampleTs: null,
+  lastShots: null,
+  lastShotsChangeTs: null,
+  running: false,
+};
+
+function withTimeout(promise, ms, msg) {
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error(msg || `timeout after ${ms}ms`)), ms);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
+function persistState() {
+  try {
+    const snapshot = {
+      savedAt: new Date().toISOString(),
+      last: state.last,
+      history: state.history.slice(-300),
+      hourly: state.hourly,
+      runMs: state.runMs,
+      stopMs: state.stopMs,
+      shiftStartTs: state.shiftStartTs,
+      running: state.running,
+      lastShots: state.lastShots,
+      lastShotsChangeTs: state.lastShotsChangeTs,
+    };
+    fs.writeFileSync(STATE_FILE, JSON.stringify(snapshot));
+  } catch {}
+}
+
+function loadPersistedState() {
+  try {
+    const snap = JSON.parse(fs.readFileSync(STATE_FILE, "utf8"));
+    if (snap && snap.last && snap.last.computed) {
+      state.last = snap.last;
+      state.history = Array.isArray(snap.history) ? snap.history : [];
+      state.hourly = snap.hourly && typeof snap.hourly === "object" ? snap.hourly : {};
+      if (Number.isFinite(Number(snap.runMs))) state.runMs = Number(snap.runMs);
+      if (Number.isFinite(Number(snap.stopMs))) state.stopMs = Number(snap.stopMs);
+      if (Number.isFinite(Number(snap.shiftStartTs))) state.shiftStartTs = Number(snap.shiftStartTs);
+      state.running = !!snap.running;
+      if (snap.lastShots != null) state.lastShots = Number(snap.lastShots);
+      if (snap.lastShotsChangeTs != null) state.lastShotsChangeTs = Number(snap.lastShotsChangeTs);
+      console.log(`restored persisted dashboard data (last update ${snap.savedAt})`);
+    }
+  } catch {}
+}
+
+async function readData() {
+  const client = OPCUAClient.create({
+    endpointMustExist: false,
+    connectionStrategy: { maxRetry: 1, initialDelay: 200, maxDelay: 500 },
+    requestedSessionTimeout: 10000,
+  });
+  let session = null;
+  try {
+    await withTimeout(client.connect(endpoint), CONNECT_TIMEOUT_MS, "connect timeout");
+    session = await client.createSession();
+    const toRead = nodes.map(([, nodeId]) => ({ nodeId, attributeId: AttributeIds.Value }));
+    const results = await withTimeout(session.read(toRead), CONNECT_TIMEOUT_MS, "read timeout");
+    const out = {};
+    results.forEach((r, i) => { out[nodes[i][0]] = r.value?.value ?? null; });
+    await session.close();
+    await client.disconnect();
+    return { ok: true, ts: new Date().toISOString(), endpoint, data: out };
+  } catch (e) {
+    try { if (session) await session.close(); } catch {}
+    try { await client.disconnect(); } catch {}
+    return { ok: false, ts: new Date().toISOString(), endpoint, error: e.message };
+  }
+}
+
+function hourKey(date){
+  const d = new Date(date);
+  const pad = (x)=>String(x).padStart(2,'0');
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:00`;
+}
+
+// Daily shift window: 8:00 AM -> next 8:00 AM in the factory timezone.
+// Default SHIFT_TZ_OFFSET = +360 min (UTC+6, Bangladesh Standard Time).
+const SHIFT_HOUR = Number(process.env.SHIFT_HOUR || 8);
+const SHIFT_TZ_OFFSET_MIN = Number(process.env.SHIFT_TZ_OFFSET || 360);
+
+function getShiftStart(date){
+  const offMs = SHIFT_TZ_OFFSET_MIN * 60000;
+  const shifted = date + offMs;                 // wall-clock in the factory timezone
+  const d = new Date(shifted);
+  const startShifted = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), SHIFT_HOUR, 0, 0, 0);
+  let start = startShifted - offMs;             // back to a real UTC timestamp
+  if (date < start) start -= 24 * 3600 * 1000;  // before 8am -> shift started yesterday
+  return start;
+}
+
+function updateState(sample){
+  const now = Date.now();
+  const d = sample.data;
+  const ctRaw = pairVal(d.CycTime_Low, d.CycTime_Hi);
+  const shots = pairVal(d.OpenCnt_Low, d.OpenCnt_Hi);
+  const alarm = n(d.MachineAlarm);
+  const ct = ctRaw == null ? null : ctRaw / 100.0;
+  const realOpenCnt = pairVal(d.OpenCnt_Low, d.OpenCnt_Hi);
+  const prodCntMold = n(d.MoldCavityNum);
+  const realProdCnt = (realOpenCnt == null || prodCntMold == null) ? null : realOpenCnt * prodCntMold;
+
+  // auto-sync cavity when the controller's OPC UA cavity tag changes
+  const cavityOpc = n(d.MoldCavityNum);
+  if (cavityOpc != null) {
+    if (cavityOpcBaseline === null) cavityOpcBaseline = cavityOpc;
+    else if (cavityOpc !== cavityOpcBaseline) {
+      cavitySetting = cavityOpc;
+      cavityOpcBaseline = cavityOpc;
+      console.log(`OPC UA Mold Cavity Num changed -> ${cavityOpc}; dashboard cavity updated`);
+    }
+  }
+
+  // running detection: shot count increased recently (within 90s)
+  if (shots !== null) {
+    if (state.lastShots === null) {
+      state.lastShots = shots;
+      state.lastShotsChangeTs = now;
+    } else if (shots !== state.lastShots) {
+      if (shots > state.lastShots) {
+        // produced
+      }
+      state.lastShots = shots;
+      state.lastShotsChangeTs = now;
+    }
+  }
+  const running = state.lastShotsChangeTs != null && (now - state.lastShotsChangeTs) <= 90000;
+  state.running = running;
+
+  // reset run/stop counters at the daily 8:00 AM shift boundary (8am -> next 8am)
+  const shiftStart = getShiftStart(now);
+  if (state.shiftStartTs == null || shiftStart > state.shiftStartTs) {
+    state.shiftStartTs = shiftStart;
+    state.runMs = 0;
+    state.stopMs = 0;
+  }
+
+  // accumulate run/stop
+  if (state.lastSampleTs != null) {
+    const dt = Math.max(0, Math.min(10000, now - state.lastSampleTs));
+    if (running) state.runMs += dt; else state.stopMs += dt;
+  }
+  state.lastSampleTs = now;
+
+  // hourly production
+  if (shots !== null) {
+    const key = hourKey(now);
+    if (!state.hourly[key]) state.hourly[key] = { label: key.slice(11,16), hour: key, startShots: shots, lastShots: shots, produced: 0, pieces: 0 };
+    const h = state.hourly[key];
+    let delta = 0;
+    if (shots >= h.lastShots) delta = shots - h.lastShots;
+    else { // counter reset
+      delta = shots;
+      h.startShots = shots;
+    }
+    h.produced += delta;
+    h.pieces += delta * cavitySetting;
+    h.lastShots = shots;
+  }
+
+  const temps = [1,2,3,4,5,6,7].map(i => n(d[`Temp${i}Real`]));
+  const tempSets = [1,2,3,4,5,6,7].map(i => n(d[`Temp${i}Set`]));
+  const injPrs = n(d.MaxInjPrs);
+  const holdPrs = n(d.MaxHoldPrs);
+  const backPrs = n(d.BackPrs1Set) == null ? null : n(d.BackPrs1Set) * 10;
+  const injSet = n(d.InjPrs1Set) == null ? null : n(d.InjPrs1Set) * 10;
+  const holdSet = n(d.HoldPrs1Set) == null ? null : n(d.HoldPrs1Set) * 10;
+  const pieces = shots == null ? null : shots * cavitySetting;
+  const oeeCalc = computeOee(state.runMs, state.stopMs, ct, pieces, rejectionQty, idealCycleSec);
+  const point = {
+    ts: sample.ts,
+    t: new Date(now).toLocaleTimeString(),
+    ct, shots, alarm, running,
+    temps, injPrs, holdPrs, backPrs,
+  };
+  state.last = {
+    ...sample,
+    computed: {
+      ctSec: ct,
+      shots,
+      realOpenCnt,
+      prodCntMold,
+      realProdCnt,
+      pieces,
+      cavity: cavitySetting,
+      cavityOpc: n(d.MoldCavityNum),
+      running,
+      runMs: state.runMs,
+      stopMs: state.stopMs,
+      rejectionQty,
+      idealCycleSec,
+      availability: oeeCalc.availability,
+      performance: oeeCalc.performance,
+      quality: oeeCalc.quality,
+      oee: oeeCalc.oee,
+      temps,
+      tempSets,
+      injPrs,
+      holdPrs,
+      backPrs,
+      injSet,
+      holdSet,
+      operateState: n(d.OperateState),
+      alarm1: n(d.Alarm1),
+      alarm2: n(d.Alarm2),
+    },
+  };
+  state.history.push(point);
+  if (state.history.length > 1800) state.history.shift(); // ~1h at 2s
+
+  // keep last 24 hours buckets
+  const keys = Object.keys(state.hourly).sort();
+  while (keys.length > 24) { delete state.hourly[keys.shift()]; }
+
+  persistState();
+}
+
+async function pollLoop(){
+  while(true){
+    const sample = await readData();
+    if (sample.ok) {
+      state.lastError = null;
+      state.lastSuccessAt = Date.now();
+      updateState(sample);
+    } else {
+      state.lastError = sample.error;
+      // keep the last-known data (never blank the dashboard)
+    }
+    await new Promise(r => setTimeout(r, POLL_INTERVAL_MS));
+  }
+}
+
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url, "http://127.0.0.1");
+  if (url.pathname === "/api/config" && req.method === "POST") {
+    let body = "";
+    for await (const chunk of req) body += chunk;
+    try {
+      const j = JSON.parse(body);
+      let changed = false;
+      if (Number.isFinite(Number(j.cavity)) && Number(j.cavity) > 0 && Number(j.cavity) <= 999) {
+        cavitySetting = Math.round(Number(j.cavity));
+        changed = true;
+      }
+      if (Number.isFinite(Number(j.rejectionQty)) && Number(j.rejectionQty) >= 0) {
+        rejectionQty = Number(j.rejectionQty);
+        changed = true;
+      }
+      if (Number.isFinite(Number(j.idealCycleSec)) && Number(j.idealCycleSec) > 0) {
+        idealCycleSec = Number(j.idealCycleSec);
+        changed = true;
+      }
+      if (changed) {
+        try { fs.writeFileSync(path.join(__dirname, "cfg.json"), JSON.stringify({ cavity: cavitySetting, rejectionQty, idealCycleSec })); } catch {}
+        if (state.last?.computed) {
+          const c = state.last.computed;
+          c.cavity = cavitySetting;
+          c.rejectionQty = rejectionQty;
+          c.idealCycleSec = idealCycleSec;
+          c.pieces = c.shots == null ? null : c.shots * cavitySetting;
+          const o = computeOee(c.runMs || 0, c.stopMs || 0, c.ctSec, c.pieces, rejectionQty, idealCycleSec);
+          c.availability = o.availability;
+          c.performance = o.performance;
+          c.quality = o.quality;
+          c.oee = o.oee;
+        }
+      }
+    } catch {}
+    res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+    res.end(JSON.stringify({ cavity: cavitySetting, rejectionQty, idealCycleSec }));
+    return;
+  }
+  if (url.pathname === "/api/data") {
+    const showLast = !!state.last;
+    const payload = {
+      ok: true, // always online; keep last-known values, never flip to OFFLINE
+      ts: showLast ? state.last.ts : new Date().toISOString(),
+      endpoint,
+      cavitySetting,
+      error: state.lastError || undefined,
+      data: showLast ? state.last.data : null,
+      computed: showLast ? state.last.computed : { running: state.running, runMs: state.runMs, stopMs: state.stopMs, cavity: cavitySetting, cavityOpc: null, pieces: null, rejectionQty, idealCycleSec, availability: 0, performance: 0, quality: 0, oee: 0 },
+      history: showLast ? state.history.slice(-300) : [],
+      hourly: Object.keys(state.hourly).sort().map(k => ({ hour: k.slice(11,16), full: k, produced: state.hourly[k].produced, pieces: state.hourly[k].pieces, lastShots: state.hourly[k].lastShots })),
+    };
+    res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+    res.end(JSON.stringify(payload));
+    return;
+  }
+  if (url.pathname === "/chart.umd.min.js") {
+    const js = fs.readFileSync(path.join(__dirname, "chart.umd.min.js"));
+    res.writeHead(200, { "Content-Type": "application/javascript; charset=utf-8" });
+    res.end(js);
+    return;
+  }
+  if (url.pathname === "/logo.jpg") {
+    const img = fs.readFileSync(path.join(__dirname, "logo.jpg"));
+    res.writeHead(200, { "Content-Type": "image/jpeg", "Cache-Control": "public, max-age=3600" });
+    res.end(img);
+    return;
+  }
+  const file = path.join(__dirname, "index.html");
+  const html = fs.readFileSync(file);
+  res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+  res.end(html);
+});
+
+const port = Number(process.env.PORT || 8788);
+server.listen(port, "127.0.0.1", () => {
+  console.log(`Dashboard running at http://127.0.0.1:${port}`);
+  console.log(`OPC UA endpoint: ${endpoint}`);
+  loadPersistedState();
+  pollLoop().catch(err => console.error(err));
+});

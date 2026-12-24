@@ -1,0 +1,10 @@
+node_modules/
+*.log
+npm-debug.log*
+
+# local runtime data (optional: commit if you want to share last-known state)
+# state.json
+
+# OS files
+Thumbs.db
+.DS_Store
