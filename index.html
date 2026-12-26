@@ -305,24 +305,11 @@ document.querySelectorAll('nav a[data-target]').forEach(a => {
   });
 });
 
-// Data entry: Mold Load/Unload toggle
-el('moldToggleBtn').addEventListener('click', async () => {
-  const cur = el('moldToggleBtn').textContent;
-  const next = cur === 'UNLOADED' ? 'LOADED' : 'UNLOADED';
-  const j = await saveConfig({ moldState: next });
-  if (j) el('moldToggleBtn').textContent = j.moldState;
-});
+// Data entry: Mold Load/Unload -> open machine list
+el('moldLoadUnloadCard').addEventListener('click', () => openMachineModal('mold'));
 
-// Data entry: Rejection
-let rejectionInputFocused = false;
-el('rejectionInput').addEventListener('focus', () => rejectionInputFocused = true);
-el('rejectionInput').addEventListener('blur', () => rejectionInputFocused = false);
-el('rejectionBtn').addEventListener('click', async () => {
-  const v = Number(el('rejectionInput').value);
-  if (!Number.isFinite(v) || v < 0) return;
-  const j = await saveConfig({ rejectionQty: Math.round(v) });
-  if (j) el('rejectionInput').value = j.rejectionQty;
-});
+// Data entry: Rejection -> open machine list
+el('rejectionEntryCard').addEventListener('click', () => openMachineModal('rejection'));
 
 // ---- 24-machine list + entry modal ----
 const machines = [
@@ -333,6 +320,7 @@ const machines = [
 
 let entryMode = 'mold';
 let bdType = '';
+let dataSnapshot = {};
 
 function renderMachineList() {
   const grid = el('machineList');
@@ -340,6 +328,7 @@ function renderMachineList() {
   grid.querySelectorAll('.machine-item').forEach(item => {
     item.addEventListener('click', () => {
       if (entryMode === 'bd') openBdTimeEntry(item.dataset.machine);
+      else if (entryMode === 'rejection') openRejectionEntry(item.dataset.machine);
       else openMoldEntry(item.dataset.machine);
     });
   });
@@ -349,20 +338,37 @@ function openMachineModal(mode, type) {
   bdType = type || '';
   el('machineListView').style.display = 'block';
   el('moldEntryView').style.display = 'none';
+  el('rejectionEntryView').style.display = 'none';
   el('bdTimeView').style.display = 'none';
   el('machineModal').style.display = 'flex';
   renderMachineList();
 }
 function openMoldEntry(machine) {
   el('machineListView').style.display = 'none';
+  el('rejectionEntryView').style.display = 'none';
   el('bdTimeView').style.display = 'none';
   el('moldEntryView').style.display = 'block';
   el('selectedMachineName').textContent = machine;
-  el('moldNameInput').value = '';
+  const mn = dataSnapshot.moldNames || {};
+  const ac = dataSnapshot.actualCt || {};
+  const rc = dataSnapshot.runningCt || {};
+  el('moldNameInput').value = mn[machine] || '';
+  el('moldActualCtInput').value = ac[machine] != null ? ac[machine] : '';
+  el('moldRunningCtInput').value = rc[machine] != null ? rc[machine] : '';
+}
+function openRejectionEntry(machine) {
+  el('machineListView').style.display = 'none';
+  el('moldEntryView').style.display = 'none';
+  el('bdTimeView').style.display = 'none';
+  el('rejectionEntryView').style.display = 'block';
+  el('rejectionSelectedMachineName').textContent = machine;
+  const rb = dataSnapshot.rejectionByMachine || {};
+  el('rejectionQtyInput').value = rb[machine] != null ? rb[machine] : '';
 }
 function openBdTimeEntry(machine) {
   el('machineListView').style.display = 'none';
   el('moldEntryView').style.display = 'none';
+  el('rejectionEntryView').style.display = 'none';
   el('bdTimeView').style.display = 'block';
   el('bdSelectedMachineName').textContent = machine;
   el('bdTypeLabel').textContent = bdType;
@@ -375,13 +381,27 @@ el('machineModal').addEventListener('click', (e) => { if (e.target === el('machi
 el('bdLoadUnloadBtn').addEventListener('click', (e) => { e.stopPropagation(); openMachineModal('bd', 'Load/Unload'); });
 el('bdMaintenanceBtn').addEventListener('click', (e) => { e.stopPropagation(); openMachineModal('bd', 'Maintenance'); });
 
-// Save mold name
+// Save mold name + actual CT + running CT
 el('moldNameSaveBtn').addEventListener('click', async () => {
   const machine = el('selectedMachineName').textContent;
+  if (!machine || machine === '--') return;
   const moldName = el('moldNameInput').value.trim();
-  if (!machine || machine === '--' || !moldName) return;
-  await saveConfig({ moldName, machine });
-  el('moldNameInput').value = '';
+  const actual = Number(el('moldActualCtInput').value);
+  const running = Number(el('moldRunningCtInput').value);
+  const body = { machine };
+  if (moldName) body.moldName = moldName;
+  if (Number.isFinite(actual) && actual >= 0) body.actualCt = actual;
+  if (Number.isFinite(running) && running >= 0) body.runningCt = running;
+  await saveConfig(body);
+  closeMachineModal();
+});
+// Save rejection qty (per machine)
+el('rejectionSaveBtn').addEventListener('click', async () => {
+  const machine = el('rejectionSelectedMachineName').textContent;
+  if (!machine || machine === '--') return;
+  const v = Number(el('rejectionQtyInput').value);
+  if (!Number.isFinite(v) || v < 0) return;
+  await saveConfig({ machine, rejection: Math.round(v) });
   closeMachineModal();
 });
 // Save breakdown time
@@ -498,6 +518,7 @@ function renderProdTrend(dailyOee) {
 }
 
 function render(d) {
+  dataSnapshot = d || {};
   const c = d.computed || {};
   const ok = d.ok !== false;
   const hasData = !!d.data;
@@ -549,10 +570,7 @@ function render(d) {
   renderProdTrend(d.dailyOee);
 
   // Data entry
-  el('moldToggleBtn').textContent = c.moldState || 'LOADED';
   setText('breakdownVal', c.breakdownTime == null ? '--' : fmtBd(c.breakdownTime));
-  setText('rejectionVal', c.rejectionQty == null ? '--' : int(c.rejectionQty));
-  if (!rejectionInputFocused && c.rejectionQty != null) el('rejectionInput').value = c.rejectionQty;
 
   // Ranking + table
   renderOeeRanking(d);
@@ -592,6 +610,9 @@ async function loadStaticPayload() {
     computed: c,
     moldNames: (cfg && cfg.moldNames) || {},
     breakdownRecords: (cfg && cfg.breakdownRecords) || {},
+    actualCt: (cfg && cfg.actualCt) || {},
+    runningCt: (cfg && cfg.runningCt) || {},
+    rejectionByMachine: (cfg && cfg.rejectionByMachine) || {},
     history: (state && state.history) || [],
     dailyOee: (state && state.dailyOee) ? Object.keys(state.dailyOee).sort().map(k => state.dailyOee[k]) : [],
   };
