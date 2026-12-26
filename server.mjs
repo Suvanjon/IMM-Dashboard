@@ -35,6 +35,8 @@ const CONNECT_TIMEOUT_MS = Number(process.env.CONNECT_TIMEOUT_MS || 500);
 const OFFLINE_AFTER_MS = Number(process.env.OFFLINE_AFTER_MS || 8000);
 // Persist last-known data across restarts so the dashboard always keeps showing data.
 const STATE_FILE = path.join(__dirname, "state.json");
+// Live data log (CSV) — appended every time the machine is successfully read (LIVE).
+const LIVE_DATA_LOG = path.join(__dirname, "live-data.csv");
 
 const nodes = [
   ["CycTime_Low", "ns=1;i=1441823"],
@@ -339,12 +341,38 @@ async function pollLoop(){
       state.lastError = null;
       state.lastSuccessAt = Date.now();
       updateState(sample);
+      logLiveData();
     } else {
       state.lastError = sample.error;
       // keep the last-known data (never blank the dashboard)
     }
     await new Promise(r => setTimeout(r, POLL_INTERVAL_MS));
   }
+}
+
+function logLiveData() {
+  if (!state.last?.computed) return;
+  try {
+    const c = state.last.computed;
+    if (!fs.existsSync(LIVE_DATA_LOG)) {
+      fs.appendFileSync(LIVE_DATA_LOG, ["timestamp","ct_sec","shots","pieces","cavity","running","run_ms","stop_ms","rejection","oee_pct","availability_pct","performance_pct","quality_pct","temp1","temp2","temp3","temp4","temp5","temp6","temp7","mold_state"].join(",") + "\n");
+    }
+    const t = c.temps || [];
+    const row = [
+      new Date().toISOString(),
+      c.ctSec, c.shots, c.pieces, c.cavity,
+      c.running ? 1 : 0,
+      c.runMs, c.stopMs,
+      c.rejectionQty,
+      c.oee != null ? (c.oee * 100).toFixed(2) : "",
+      c.availability != null ? (c.availability * 100).toFixed(2) : "",
+      c.performance != null ? (c.performance * 100).toFixed(2) : "",
+      c.quality != null ? (c.quality * 100).toFixed(2) : "",
+      t[0] ?? "", t[1] ?? "", t[2] ?? "", t[3] ?? "", t[4] ?? "", t[5] ?? "", t[6] ?? "",
+      c.moldState
+    ].join(",");
+    fs.appendFileSync(LIVE_DATA_LOG, row + "\n");
+  } catch {}
 }
 
 const server = http.createServer(async (req, res) => {
