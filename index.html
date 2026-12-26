@@ -17,8 +17,8 @@ body{margin:0;background:#030d1a;color:var(--text);font:13px/1.45 Inter,Segoe UI
 
 /* Sidebar */
 .sidebar{background:#07182b;border-right:1px solid var(--line);padding:18px 12px;display:flex;flex-direction:column;gap:18px}
-.brand{font-size:21px;font-weight:900;letter-spacing:-.5px;color:#23a2ff;line-height:1}
-.brand small{display:block;font-size:8px;letter-spacing:3px;color:#9fb2c8;margin-top:3px}
+.brand{padding:2px}
+.brand img{width:100%;max-width:164px;display:block;border-radius:6px;background:#fff;padding:6px}
 nav{display:grid;gap:5px}
 nav a{color:#a9bad0;text-decoration:none;padding:10px 9px;border-radius:5px;display:flex;gap:10px;align-items:center;cursor:pointer;font-size:12px}
 nav a.active,nav a:hover{background:#10477c;color:#fff}
@@ -129,7 +129,7 @@ input:focus{outline:none;border-color:var(--blue)}
 <body>
 <div class="app">
   <aside class="sidebar">
-    <div class="brand">AKIJ LIGHT<small>ENGINEERING</small></div>
+    <div class="brand"><img src="logo.jpg" alt="Akij Light Engineering" /></div>
     <nav>
       <a class="active" data-target="kpis"><span class="navicon">▦</span>Dashboard</a>
       <a data-target="summary"><span class="navicon">◉</span>Production</a>
