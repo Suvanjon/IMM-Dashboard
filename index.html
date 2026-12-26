@@ -542,17 +542,11 @@ function render(d) {
   const perfp = c.performance == null ? null : Math.round(c.performance * 100);
   const qualp = c.quality == null ? null : Math.round(c.quality * 100);
 
-  // Machine status (24 machines, by breakdown time)
-  const bdRec = d.breakdownRecords || {};
-  let runCnt = 0, stopCnt = 0;
-  machines.forEach(m => {
-    const rec = bdRec[m] || {};
-    const total = (rec['Load/Unload'] || 0) + (rec['Maintenance'] || 0);
-    if (total > 0) stopCnt++; else runCnt++;
-  });
+  // Machine status: green (running) = connected & running machine; stop = the rest
+  const connectedRunning = (d.connectedMachine && c.running) ? 1 : 0;
   setText('machineTotal', machines.length);
-  setText('machineRunning', runCnt);
-  setText('machineStopped', stopCnt);
+  setText('machineRunning', connectedRunning);
+  setText('machineStopped', machines.length - connectedRunning);
 
   // KPI cards
   setHTML('oeeVal', oeep == null ? '--%' : oeep + '%');
