@@ -15,19 +15,19 @@
 }
 *{box-sizing:border-box}
 body{margin:0;background:
-  radial-gradient(1100px 560px at 12% -8%, rgba(0,122,107,.10) 0%, transparent 55%),
-  radial-gradient(1000px 520px at 92% 108%, rgba(0,110,90,.08) 0%, transparent 55%),
-  linear-gradient(180deg,#f7fbfc 0%,#edf3f6 48%,#e5edf1 100%);
+  radial-gradient(1100px 560px at 12% -8%, rgba(0,150,130,.18) 0%, transparent 55%),
+  radial-gradient(1000px 520px at 92% 108%, rgba(0,120,105,.14) 0%, transparent 55%),
+  linear-gradient(180deg,#2a3846 0%,#21303d 50%,#1a2732 100%);
   color:var(--text);font:13px/1.45 Inter,Segoe UI,Arial,sans-serif}
 .app{min-height:100vh;display:grid;grid-template-columns:1fr;max-width:1600px;margin:auto;background:transparent}
 
 main{min-width:0;display:flex;flex-direction:column}
-.topbar{height:60px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 22px;flex:0 0 auto;background:linear-gradient(180deg,#ffffff 0%,#f4f9f8 100%);box-shadow:0 3px 14px rgba(20,60,70,.08);position:relative}
-.topbar::after{content:"";position:absolute;bottom:-1px;left:30%;width:40%;height:3px;border-radius:2px;background:linear-gradient(90deg,transparent,var(--teal),var(--teal-light),transparent);box-shadow:0 1px 6px rgba(0,122,107,.4)}
-.topbar strong{font-size:15px;color:var(--text)}
-.topbar .sub{font-size:10px;color:var(--muted);margin-top:1px;letter-spacing:.3px}
-.topright{color:var(--muted);display:flex;gap:20px;align-items:center;font-size:11px}
-.live{display:flex;align-items:center;gap:6px;font-weight:700;letter-spacing:.5px;color:var(--text)}
+.topbar{height:60px;border-bottom:1px solid rgba(255,255,255,.08);display:flex;align-items:center;justify-content:space-between;padding:0 22px;flex:0 0 auto;background:linear-gradient(180deg,#2c3a49 0%,#1f2c3a 100%);box-shadow:0 3px 14px rgba(0,0,0,.25);position:relative}
+.topbar::after{content:"";position:absolute;bottom:-1px;left:30%;width:40%;height:3px;border-radius:2px;background:linear-gradient(90deg,transparent,var(--teal),var(--teal-light),transparent);box-shadow:0 1px 6px rgba(0,180,160,.5)}
+.topbar strong{font-size:15px;color:#e8f0fa}
+.topbar .sub{font-size:10px;color:#9fb4c2;margin-top:1px;letter-spacing:.3px}
+.topright{color:#b8c7d2;display:flex;gap:20px;align-items:center;font-size:11px}
+.live{display:flex;align-items:center;gap:6px;font-weight:700;letter-spacing:.5px;color:#e8f0fa}
 .live-dot{width:9px;height:9px;border-radius:50%;background:var(--green);display:inline-block;box-shadow:0 0 8px var(--green)}
 .live-dot.off{background:var(--red);box-shadow:0 0 8px var(--red)}
 
@@ -105,7 +105,7 @@ input:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px rgba(0,12
 .big-val{font-size:22px;font-weight:800}
 .hint{font-size:9px;color:var(--muted);margin-top:8px}
 
-.footer{text-align:center;color:var(--muted);font-size:9px;padding:10px;border-top:1px solid var(--line);flex:0 0 auto}
+.footer{text-align:center;color:#9fb4c2;font-size:9px;padding:10px;border-top:1px solid rgba(255,255,255,.08);flex:0 0 auto}
 
 /* Modal */
 .modal-overlay{position:fixed;inset:0;background:rgba(15,40,50,.5);display:flex;align-items:center;justify-content:center;z-index:100;backdrop-filter:blur(3px)}
@@ -132,7 +132,7 @@ input:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px rgba(0,12
         <img src="logo.jpg" alt="Akij Light Engineering" style="height:38px;width:auto;border-radius:4px;background:#fff;padding:3px" />
         <div>
           <strong>Injection Molding Machine Overview</strong>
-          <div style="font-size:10px;color:var(--muted);margin-top:1px;letter-spacing:.3px">Real Time Production Monitoring</div>
+          <div style="font-size:10px;color:#9fb4c2;margin-top:1px;letter-spacing:.3px">Real Time Production Monitoring</div>
         </div>
       </div>
       <div class="topright">
