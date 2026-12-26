@@ -460,7 +460,6 @@ function render(d) {
   const c = d.computed || {};
   const ok = d.ok !== false;
   const hasData = !!d.data;
-  setText('clock', new Date().toLocaleDateString() + ' ' + new Date().toLocaleTimeString());
   el('liveDot').classList.toggle('off', !ok);
   setText('liveText', ok ? 'LIVE' : 'OFFLINE');
 
@@ -578,6 +577,17 @@ async function poll() {
 }
 poll();
 setInterval(poll, 200);
+
+// Clock — always ticks (Bangladesh Standard Time, UTC+6)
+function tickClock() {
+  const n = new Date();
+  const d = n.toLocaleDateString('en-GB', { timeZone: 'Asia/Dhaka', day: '2-digit', month: 'short', year: 'numeric' });
+  const t = n.toLocaleTimeString('en-US', { timeZone: 'Asia/Dhaka', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
+  setText('clock', d + ' ' + t);
+}
+tickClock();
+setInterval(tickClock, 1000);
+
 </script>
 </body>
 </html>
