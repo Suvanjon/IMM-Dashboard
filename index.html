@@ -198,13 +198,6 @@ input:focus{outline:none;border-color:var(--blue)}
         </div>
       </section>
 
-      <!-- Row: trend -->
-      <section class="row row-1" id="trend">
-        <div class="panel"><h3>Cycle Time Trend <span>(Last Readings)</span></h3>
-          <div style="height:160px;position:relative"><canvas id="trendChart"></canvas></div>
-        </div>
-      </section>
-
       <!-- Row: data entry -->
       <section class="row row-1" id="entry">
         <div class="panel"><h3>Data Entry</h3>
@@ -421,21 +414,6 @@ function renderMachineWiseTable(d) {
   el('machineWiseBody').innerHTML = rows;
 }
 
-let trendChart = null;
-function renderTrend(history) {
-  const h = (history || []).slice(-24);
-  const labels = h.map(x => x.t || '');
-  const data = h.map(x => x.ct || 0);
-  const ctx = el('trendChart');
-  if (!ctx || typeof Chart === 'undefined') return;
-  if (trendChart) { trendChart.data.labels = labels; trendChart.data.datasets[0].data = data; trendChart.update(); return; }
-  trendChart = new Chart(ctx, {
-    type: 'line',
-    data: { labels, datasets: [{ data, borderColor: '#39b8e8', backgroundColor: 'rgba(57,184,232,.12)', fill: true, tension: .35, pointRadius: 2, borderWidth: 2 }] },
-    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: '#8fa5bd', font: { size: 9 }, maxTicksLimit: 8 }, grid: { color: '#1a334b' } }, y: { ticks: { color: '#8fa5bd', font: { size: 9 } }, grid: { color: '#1a334b' } } } }
-  });
-}
-
 let oeeTrendChart = null;
 function renderOeeTrend(dailyOee) {
   const list = dailyOee || [];
@@ -563,10 +541,9 @@ function render(d) {
   setText('rejectionVal', c.rejectionQty == null ? '--' : int(c.rejectionQty));
   if (!rejectionInputFocused && c.rejectionQty != null) el('rejectionInput').value = c.rejectionQty;
 
-  // Ranking + table + trend
+  // Ranking + table
   renderOeeRanking(d);
   renderMachineWiseTable(d);
-  renderTrend(d.history);
 }
 
 // ---- Static mode (GitHub Pages): load committed state.json + cfg.json ----
