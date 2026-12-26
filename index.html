@@ -153,7 +153,7 @@ input:focus{outline:none;border-color:var(--blue)}
     <div class="content">
       <!-- KPI cards -->
       <section class="kpis" id="kpis">
-        <div class="kpi"><div class="kpi-icon blue">▥</div><div style="flex:1"><div class="kpi-label">Overall OEE</div><div class="kpi-value blue" id="oeeVal">--%</div><div class="kpi-target">Target: 85.0%</div><div class="progress"><i id="oeeBar" style="width:0%;background:var(--blue)"></i></div></div></div>
+        <div class="kpi"><div style="flex:1"><div class="kpi-label">Machine Status</div><div style="display:flex;justify-content:space-between;margin-top:8px"><div style="text-align:center"><div class="kpi-value blue" id="machineTotal" style="font-size:20px">--</div><div class="kpi-label">No. of Machine</div></div><div style="text-align:center"><div class="kpi-value green" id="machineRunning" style="font-size:20px">--</div><div class="kpi-label">Running</div></div><div style="text-align:center"><div class="kpi-value red" id="machineStopped" style="font-size:20px">--</div><div class="kpi-label">Stop</div></div></div></div></div>
         <div class="kpi"><div class="kpi-icon green">▦</div><div style="flex:1"><div class="kpi-label">Availability</div><div class="kpi-value green" id="availVal">--%</div><div class="kpi-target">Target: 90.0%</div><div class="progress"><i id="availBar" style="width:0%;background:var(--green)"></i></div></div></div>
         <div class="kpi"><div class="kpi-icon yellow">◉</div><div style="flex:1"><div class="kpi-label">Performance</div><div class="kpi-value yellow" id="perfVal">--%</div><div class="kpi-target">Target: 95.0%</div><div class="progress"><i id="perfBar" style="width:0%;background:var(--yellow)"></i></div></div></div>
         <div class="kpi"><div class="kpi-icon purple">⬡</div><div style="flex:1"><div class="kpi-label">Quality</div><div class="kpi-value purple" id="qualityVal">--%</div><div class="kpi-target">Target: 98.0%</div><div class="progress"><i id="qualityBar" style="width:0%;background:var(--purple)"></i></div></div></div>
@@ -185,7 +185,7 @@ input:focus{outline:none;border-color:var(--blue)}
           </div>
         </div>
 
-        <div class="panel"><h3>Machine Status</h3>
+        <div class="panel"><h3>Live Machine <span>(Connected)</span></h3>
           <div class="status-hero">
             <div class="status-badge" id="machineStatusPill">--</div>
             <div class="status-meta">
@@ -468,9 +468,19 @@ function render(d) {
   const perfp = c.performance == null ? null : Math.round(c.performance * 100);
   const qualp = c.quality == null ? null : Math.round(c.quality * 100);
 
+  // Machine status (24 machines, by breakdown time)
+  const bdRec = d.breakdownRecords || {};
+  let runCnt = 0, stopCnt = 0;
+  machines.forEach(m => {
+    const rec = bdRec[m] || {};
+    const total = (rec['Load/Unload'] || 0) + (rec['Maintenance'] || 0);
+    if (total > 0) stopCnt++; else runCnt++;
+  });
+  setText('machineTotal', machines.length);
+  setText('machineRunning', runCnt);
+  setText('machineStopped', stopCnt);
+
   // KPI cards
-  setHTML('oeeVal', oeep == null ? '--%' : oeep + '%');
-  setBar('oeeBar', oeep == null ? 0 : oeep);
   setHTML('availVal', availp == null ? '--%' : availp + '%');
   setBar('availBar', availp == null ? 0 : availp);
   setHTML('perfVal', perfp == null ? '--%' : perfp + '%');
