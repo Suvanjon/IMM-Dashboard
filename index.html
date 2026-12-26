@@ -460,9 +460,9 @@ function render(d) {
   const c = d.computed || {};
   const ok = d.ok !== false;
   const hasData = !!d.data;
-  setText('clock', new Date().toLocaleTimeString());
-  el('liveDot').classList.toggle('off', !ok && !STATIC_MODE);
-  setText('liveText', STATIC_MODE ? 'SYNCED' : (ok ? 'LIVE' : 'OFFLINE'));
+  setText('clock', new Date().toLocaleDateString() + ' ' + new Date().toLocaleTimeString());
+  el('liveDot').classList.toggle('off', !ok);
+  setText('liveText', ok ? 'LIVE' : 'OFFLINE');
 
   const oeep = c.oee == null ? null : Math.round(c.oee * 100);
   const availp = c.availability == null ? null : Math.round(c.availability * 100);
@@ -546,9 +546,11 @@ async function loadStaticPayload() {
     c.breakdownTime = cfg.breakdownTime;
     c.moldState = cfg.moldState;
   }
+  const ts = (state && state.last) ? state.last.ts : null;
+  const ageMs = ts ? (Date.now() - new Date(ts).getTime()) : Infinity;
   return {
-    ok: true,
-    ts: (state && state.last) ? state.last.ts : new Date().toISOString(),
+    ok: ageMs < 10 * 60 * 1000, // LIVE when data is fresh (<10 min old), else OFFLINE
+    ts: ts || new Date().toISOString(),
     data: (state && state.last) ? state.last.data : null,
     computed: c,
     moldNames: (cfg && cfg.moldNames) || {},
