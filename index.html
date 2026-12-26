@@ -28,7 +28,10 @@
     }
 
     body {
-      background: radial-gradient(circle at 50% 0%, #ffffff 0%, #e3ecf5 58%, #d6e3ee 100%);
+      background:
+        radial-gradient(1100px 560px at 12% -8%, rgba(0, 150, 136, 0.12) 0%, transparent 52%),
+        radial-gradient(1000px 520px at 92% 110%, rgba(0, 130, 195, 0.10) 0%, transparent 52%),
+        linear-gradient(180deg, #f8fbfc 0%, #eaf1f6 48%, #e2ecf2 100%);
       color: var(--text-main);
       min-height: 100vh;
       overflow-x: hidden;
@@ -37,7 +40,7 @@
     /* App Shell */
     .app {
       display: grid;
-      grid-template-columns: 72px 1fr;
+      grid-template-columns: 1fr;
       grid-template-rows: 64px 1fr;
       min-height: 100vh;
     }
@@ -100,14 +103,14 @@
 
     /* Header */
     .header {
-      grid-column: 2;
+      grid-column: 1;
       display: flex;
       align-items: center;
       justify-content: space-between;
       padding: 0 22px;
-      background: linear-gradient(180deg, #ffffff 0%, #eef4fa 100%);
-      border-bottom: 1px solid #d5e2ec;
-      box-shadow: 0 2px 10px rgba(30, 60, 90, 0.06);
+      background: linear-gradient(180deg, #ffffff 0%, #f0f7fa 55%, #e7f1f4 100%);
+      border-bottom: 1px solid #cfe0e8;
+      box-shadow: 0 3px 14px rgba(20, 50, 70, 0.08);
       position: relative;
     }
 
@@ -117,9 +120,10 @@
       bottom: -1px;
       left: 25%;
       width: 50%;
-      height: 2px;
-      background: linear-gradient(90deg, transparent, var(--cyan), transparent);
-      box-shadow: 0 1px 6px rgba(0, 150, 200, 0.5);
+      height: 3px;
+      border-radius: 2px;
+      background: linear-gradient(90deg, transparent, var(--cyan), var(--teal), transparent);
+      box-shadow: 0 1px 8px rgba(0, 140, 130, 0.45);
     }
 
     .header-left {
@@ -181,7 +185,7 @@
 
     /* Main Grid */
     .main {
-      grid-column: 2;
+      grid-column: 1;
       padding: 14px;
       display: flex;
       flex-direction: column;
@@ -195,29 +199,31 @@
     /* Shared Panel Styling */
     .panel {
       background:
-        radial-gradient(120% 70% at 50% -12%, rgba(255, 255, 255, 0.75) 0%, rgba(255, 255, 255, 0) 58%),
-        linear-gradient(180deg, #ffffff 0%, #f3faf7 42%, #e1ede7 100%);
-      border: 1px solid #c1d7ce;
-      border-radius: 14px;
-      padding: 12px 14px;
+        radial-gradient(120% 72% at 50% -14%, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0) 56%),
+        linear-gradient(180deg, #ffffff 0%, #f3faf8 40%, #e3efe9 100%);
+      border: 1px solid #c4dad3;
+      border-radius: 16px;
+      padding: 13px 15px;
       position: relative;
       box-shadow:
-        0 1px 2px rgba(30, 60, 90, 0.06),
-        0 6px 14px rgba(30, 60, 90, 0.10),
-        0 18px 34px rgba(30, 60, 90, 0.13),
-        inset 0 1px 0 rgba(255, 255, 255, 0.9),
-        inset 0 -4px 8px rgba(0, 70, 60, 0.06);
-      transition: transform 0.18s ease, box-shadow 0.18s ease;
+        0 1px 2px rgba(20, 40, 60, 0.05),
+        0 4px 9px rgba(20, 40, 60, 0.07),
+        0 12px 24px rgba(20, 40, 60, 0.10),
+        0 24px 48px rgba(20, 40, 60, 0.08),
+        inset 0 1px 0 rgba(255, 255, 255, 0.95),
+        inset 0 -6px 12px rgba(0, 70, 60, 0.06);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
     }
 
     .panel:hover {
-      transform: translateY(-3px);
+      transform: translateY(-4px);
       box-shadow:
-        0 2px 4px rgba(30, 60, 90, 0.07),
-        0 10px 20px rgba(30, 60, 90, 0.13),
-        0 26px 46px rgba(30, 60, 90, 0.18),
-        inset 0 1px 0 rgba(255, 255, 255, 0.95),
-        inset 0 -4px 8px rgba(0, 70, 60, 0.06);
+        0 2px 4px rgba(20, 40, 60, 0.06),
+        0 8px 16px rgba(20, 40, 60, 0.10),
+        0 18px 36px rgba(20, 40, 60, 0.14),
+        0 34px 64px rgba(20, 40, 60, 0.12),
+        inset 0 1px 0 rgba(255, 255, 255, 0.98),
+        inset 0 -6px 12px rgba(0, 70, 60, 0.06);
     }
 
     .panel::before {
@@ -240,12 +246,194 @@
     /* Top KPI Row */
     .kpi-row {
       display: grid;
-      grid-template-columns: 1.15fr 1fr 1fr 1fr;
+      grid-template-columns: 1.15fr 1fr 1fr;
       gap: 12px;
     }
 
-    .oee-row {
-      grid-template-columns: 1fr 1fr;
+    .data-entry-header {
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 1.8px;
+      color: #1f3d4e;
+      text-transform: uppercase;
+      border-left: 4px solid var(--cyan);
+      padding-left: 12px;
+      margin-top: 4px;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8);
+    }
+
+    .breakdown-types {
+      display: flex;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .bd-type-btn {
+      flex: 1;
+      padding: 8px 6px;
+      border: 1px solid #cfe0d8;
+      border-radius: 6px;
+      background: #ffffff;
+      color: #35556b;
+      font-weight: 800;
+      font-size: 10px;
+      cursor: pointer;
+      letter-spacing: 0.5px;
+      transition: 0.15s;
+    }
+
+    .bd-type-btn:hover {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      box-shadow: 0 3px 8px rgba(0, 105, 92, 0.15);
+    }
+
+    /* Machine selector modal */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 25, 40, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+
+    .modal {
+      background: linear-gradient(180deg, #ffffff 0%, #f2f8f6 100%);
+      border-radius: 14px;
+      padding: 18px;
+      width: min(640px, 92vw);
+      max-height: 85vh;
+      overflow: auto;
+      box-shadow: 0 20px 50px rgba(20, 40, 60, 0.35);
+    }
+
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .modal-title {
+      font-weight: 800;
+      letter-spacing: 1px;
+      color: var(--text-main);
+      font-size: 15px;
+    }
+
+    .modal-close {
+      background: transparent;
+      border: none;
+      font-size: 20px;
+      cursor: pointer;
+      color: var(--text-dim);
+    }
+
+    .machine-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .machine-item {
+      padding: 10px 8px;
+      border: 1px solid #cfe0d8;
+      border-radius: 8px;
+      text-align: center;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 700;
+      color: #35556b;
+      background: #ffffff;
+      transition: 0.15s;
+    }
+
+    .machine-item:hover {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      box-shadow: 0 3px 8px rgba(0, 105, 92, 0.15);
+    }
+
+    .mold-entry-title {
+      font-weight: 800;
+      letter-spacing: 1px;
+      color: var(--cyan);
+      font-size: 15px;
+      margin: 14px 0 8px;
+    }
+
+    .rank-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .rank-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 7px 9px;
+      border: 1px solid #e0ece6;
+      border-radius: 6px;
+      background: #ffffff;
+      font-size: 11px;
+    }
+
+    .rank-item .rank-name {
+      font-weight: 700;
+      color: #35556b;
+    }
+
+    .rank-item .rank-val {
+      font-weight: 800;
+      color: var(--cyan);
+    }
+
+    .rank-item.worst .rank-val {
+      color: var(--orange);
+    }
+
+    .machine-wise-panel {
+      padding: 8px 10px;
+    }
+
+    .mw-scroll {
+      overflow-x: auto;
+    }
+
+    .mw-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11px;
+    }
+
+    .mw-table th {
+      background: linear-gradient(180deg, var(--teal), #006057);
+      color: #ffffff;
+      padding: 9px 11px;
+      text-align: left;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      white-space: nowrap;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    }
+
+    .mw-table td {
+      padding: 8px 11px;
+      border-bottom: 1px solid #e2eee9;
+      color: #35556b;
+      white-space: nowrap;
+    }
+
+    .mw-table tr:hover td {
+      background: #f0f9f6;
+    }
+
+    .mw-table td.mw-name {
+      font-weight: 700;
+      color: var(--text-main);
     }
 
     .kpi-card {
@@ -300,6 +488,7 @@
       letter-spacing: 0.5px;
       color: var(--text-main);
       line-height: 1;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7), 0 2px 4px rgba(20, 40, 60, 0.10);
     }
 
     .kpi-value small {
@@ -343,6 +532,7 @@
       color: var(--text-main);
       line-height: 1;
       letter-spacing: 0.5px;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7), 0 2px 4px rgba(20, 40, 60, 0.10);
     }
 
     .mc-label {
@@ -749,17 +939,6 @@
 </head>
 <body>
   <div class="app">
-    <!-- Left Sidebar -->
-    <aside class="sidebar">
-      <div class="logo">⬢</div>
-      <button class="nav-btn active" title="Dashboard" data-target="top">⌂</button>
-      <button class="nav-btn" title="Machine / Pressures" data-target="pressures">◈</button>
-      <button class="nav-btn" title="Production / Quality" data-target="settings">✓</button>
-      <button class="nav-btn" title="Charts / Trends" data-target="trends">◉</button>
-      <button class="nav-btn" title="Settings / Cavity" data-target="settings">⚙️</button>
-      <button class="nav-btn orange-outline" title="Alerts" data-target="alarms">⚠️</button>
-    </aside>
-
     <!-- Top Header -->
     <header class="header" id="top">
       <div class="header-left">
@@ -803,79 +982,10 @@
           </div>
         </div>
 
-        <!-- Cycle Time / Shot Count -->
+        <!-- Overall OEE -->
         <div class="panel kpi-card">
           <div class="kpi-title">
-            <span>◉ CYCLE TIME</span>
-            <span id="ctBadge">1</span>
-          </div>
-          <div class="kpi-main">
-            <div class="ring">⏱️</div>
-            <div>
-              <div class="kpi-value" id="cycleSecBig">--<small>s</small></div>
-              <div class="ct-label">CT</div>
-            </div>
-          </div>
-          <div class="bar-track">
-            <div class="bar-fill" id="ctBar" style="width: 0%"></div>
-          </div>
-          <div class="kpi-footer">
-            <div class="mini-label">SHOT COUNT<br><b id="shotCountSmall">--</b></div>
-            <span class="pill">SHOT</span>
-          </div>
-        </div>
-
-        <!-- Production -->
-        <div class="panel kpi-card" id="settings">
-          <div class="kpi-title">
-            <span>◉ PRODUCTION</span>
-            <span>LIVE</span>
-          </div>
-          <div class="stat-row"><span>TOTAL SHOTS</span><b id="sumShots">--</b></div>
-          <div class="stat-row"><span>TOTAL PIECES</span><b id="sumPieces">--</b></div>
-          <div class="cavity-box">
-            <span class="mini-label">MOLD CAVITY</span>
-            <input id="cavityInput" type="number" min="1" max="999" value="2" />
-            <button id="cavityBtn">UPDATE</button>
-          </div>
-          <div class="hint">MACHINE CLOCK <span id="opcClock">--</span></div>
-        </div>
-
-        <!-- Run / Stop Time -->
-        <div class="panel kpi-card">
-          <div class="kpi-title">
-            <span>⚡ RUN / STOP TIME</span>
-            <span>LIVE</span>
-          </div>
-          <div class="stat-row"><span>RUN TIME</span><b id="sumRun">--:--:--</b></div>
-          <div class="stat-row"><span>STOP TIME</span><b id="sumStop">--:--:--</b></div>
-          <div class="stat-row"><span>UTILIZATION</span><b id="sumUtil">--%</b></div>
-        </div>
-
-      </section>
-
-      <!-- Second Line: Rejection Qty + OEE -->
-      <section class="kpi-row oee-row">
-        <!-- Rejection Qty -->
-        <div class="panel kpi-card">
-          <div class="kpi-title">
-            <span>◉ REJECTION QTY</span>
-            <span>SHIFT</span>
-          </div>
-          <div class="kpi-main">
-            <div class="ring">🚫</div>
-            <div class="kpi-value" id="rejectionVal">--</div>
-          </div>
-          <div class="cavity-box">
-            <input id="rejectionInput" type="number" min="0" value="0" />
-            <button id="rejectionBtn">UPDATE</button>
-          </div>
-        </div>
-
-        <!-- OEE -->
-        <div class="panel kpi-card">
-          <div class="kpi-title">
-            <span>◉ OEE</span>
+            <span>◉ OVERALL OEE</span>
             <span>%</span>
           </div>
           <div class="kpi-main">
@@ -889,8 +999,155 @@
           <div class="stat-row"><span>PERFORMANCE</span><b id="oeePerf">--%</b></div>
           <div class="stat-row"><span>QUALITY</span><b id="oeeQuality">--%</b></div>
         </div>
+
+        <!-- Overall Efficiency -->
+        <div class="panel orange-accent kpi-card">
+          <div class="kpi-title">
+            <span>◉ OVERALL EFFICIENCY</span>
+            <span>%</span>
+          </div>
+          <div class="kpi-main">
+            <div class="ring">⚙️</div>
+            <div>
+              <div class="kpi-value" id="efficiencyVal">--<small>%</small></div>
+              <div class="ct-label">UTILIZATION</div>
+            </div>
+          </div>
+          <div class="stat-row"><span>RUN TIME</span><b id="sumRun">--:--:--</b></div>
+          <div class="stat-row"><span>STOP TIME</span><b id="sumStop">--:--:--</b></div>
+        </div>
+
+      </section>
+
+      <!-- Second Line: OEE Ranking -->
+      <section class="kpi-row">
+        <!-- Top 5 Best OEE -->
+        <div class="panel kpi-card">
+          <div class="kpi-title">
+            <span>🏆 TOP 5 BEST OEE</span>
+          </div>
+          <div class="rank-list" id="bestOeeList"></div>
+        </div>
+
+        <!-- Top 5 Worst OEE -->
+        <div class="panel kpi-card">
+          <div class="kpi-title">
+            <span>⚠️ TOP 5 WORST OEE</span>
+          </div>
+          <div class="rank-list" id="worstOeeList"></div>
+        </div>
+
+        <!-- Top 5 Stopped Machine -->
+        <div class="panel kpi-card">
+          <div class="kpi-title">
+            <span>🛑 TOP 5 STOPPED MACHINE</span>
+          </div>
+          <div class="rank-list" id="stoppedList"></div>
+        </div>
+      </section>
+
+      <!-- Third Line: Data Entry -->
+      <div class="data-entry-header">DATA ENTRY</div>
+      <section class="kpi-row">
+        <!-- Mold Load/Unload -->
+        <div class="panel kpi-card">
+          <div class="kpi-title">
+            <span>◉ MOLD LOAD/UNLOAD</span>
+          </div>
+          <div class="kpi-main">
+            <div class="ring">🔧</div>
+            <div class="ct-label">MOLD STATUS</div>
+          </div>
+          <div class="cavity-box">
+            <button id="moldToggleBtn">LOADED</button>
+          </div>
+        </div>
+
+        <!-- Breakdown Time -->
+        <div class="panel kpi-card">
+          <div class="kpi-title">
+            <span>◉ BREAKDOWN TIME</span>
+          </div>
+          <div class="kpi-main">
+            <div class="ring">⚠️</div>
+            <div>
+              <div class="kpi-value" id="breakdownVal">--<small>min</small></div>
+              <div class="ct-label">BREAKDOWN</div>
+            </div>
+          </div>
+          <div class="breakdown-types">
+            <button class="bd-type-btn" id="bdLoadUnloadBtn">LOAD/UNLOAD</button>
+            <button class="bd-type-btn" id="bdMaintenanceBtn">MAINTENANCE</button>
+          </div>
+        </div>
+
+        <!-- Rejection Entry -->
+        <div class="panel kpi-card">
+          <div class="kpi-title">
+            <span>◉ REJECTION ENTRY</span>
+          </div>
+          <div class="kpi-main">
+            <div class="ring">🚫</div>
+            <div class="kpi-value" id="rejectionVal">--</div>
+          </div>
+          <div class="cavity-box">
+            <input id="rejectionInput" type="number" min="0" value="0" />
+            <button id="rejectionBtn">SAVE</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Machine Wise Table -->
+      <div class="data-entry-header">MACHINE WISE</div>
+      <section class="panel machine-wise-panel">
+        <div class="mw-scroll">
+          <table class="mw-table">
+            <thead>
+              <tr>
+                <th>MACHINE NAME</th>
+                <th>CT</th>
+                <th>TOTAL SHOT</th>
+                <th>TOTAL PIECES</th>
+                <th>RUN TIME</th>
+                <th>STOP TIME</th>
+                <th>OEE</th>
+                <th>EFFICIENCY</th>
+              </tr>
+            </thead>
+            <tbody id="machineWiseBody"></tbody>
+          </table>
+        </div>
       </section>
     </main>
+  </div>
+
+  <!-- Machine Selector Modal -->
+  <div class="modal-overlay" id="machineModal" style="display:none">
+    <div class="modal">
+      <div class="modal-head">
+        <span class="modal-title">SELECT MACHINE</span>
+        <button class="modal-close" id="modalClose">✕</button>
+      </div>
+      <div id="machineListView">
+        <div class="machine-grid" id="machineList"></div>
+      </div>
+      <div id="moldEntryView" style="display:none">
+        <div class="mold-entry-title" id="selectedMachineName">--</div>
+        <div class="cavity-box">
+          <input id="moldNameInput" type="text" placeholder="Enter mold name" />
+          <button id="moldNameSaveBtn">SAVE</button>
+        </div>
+      </div>
+      <div id="bdTimeView" style="display:none">
+        <div class="mold-entry-title" id="bdSelectedMachineName">--</div>
+        <div class="mold-entry-title" id="bdTypeLabel" style="color:#35556b">--</div>
+        <div class="cavity-box">
+          <input id="bdHourInput" type="number" min="0" placeholder="Hour" />
+          <input id="bdMinInput" type="number" min="0" max="59" placeholder="Min" />
+          <button id="bdTimeSaveBtn">SAVE</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <script>
@@ -908,17 +1165,25 @@
 
     function setBar(id, v) { el(id).style.width = Math.max(0, Math.min(100, v)).toFixed(1) + '%'; }
 
-    let cavityInputFocused = false;
-    el('cavityInput').addEventListener('focus', () => cavityInputFocused = true);
-    el('cavityInput').addEventListener('blur', () => cavityInputFocused = false);
-    el('cavityBtn').addEventListener('click', async () => {
-      const v = Number(el('cavityInput').value);
-      if (!Number.isFinite(v) || v < 1 || v > 999) return;
-      const res = await fetch('/api/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cavity: Math.round(v) }) });
-      const j = await res.json();
-      el('cavityInput').value = j.cavity;
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const t = el(btn.dataset.target);
+        if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
     });
 
+    // Data entry: Mold Load/Unload toggle
+    el('moldToggleBtn').addEventListener('click', async () => {
+      const cur = el('moldToggleBtn').textContent;
+      const next = cur === 'UNLOADED' ? 'LOADED' : 'UNLOADED';
+      const res = await fetch('/api/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ moldState: next }) });
+      const j = await res.json();
+      el('moldToggleBtn').textContent = j.moldState;
+    });
+
+    // Data entry: Rejection
     let rejectionInputFocused = false;
     el('rejectionInput').addEventListener('focus', () => rejectionInputFocused = true);
     el('rejectionInput').addEventListener('blur', () => rejectionInputFocused = false);
@@ -930,22 +1195,162 @@
       el('rejectionInput').value = j.rejectionQty;
     });
 
-    document.querySelectorAll('.nav-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        const t = el(btn.dataset.target);
-        if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    // ---- 24-machine list + entry modal ----
+    const machines = [
+      "IMM-358T-PC-A1","IMM-358T-PC-A2","IMM-360T-PP-A3","IMM-300T-PP-A4","IMM-258T-PP-A5",
+      "IMM-128T-PC-B1","IMM-120T-PP-B2","IMM-208T-PP-B3","IMM-200T-PP-B4","IMM-168T-PP-B5","IMM-128T-PP-B6","IMM-160T-PP-B7","IMM-160T-PP-B8",
+      "IMM-208T-PC-C1","IMM-208T-PC-C2","IMM-208T-PC-C3","IMM-208T-PC-C4","IMM-208T-PC-C5","IMM-258T-PC-C6","IMM-258T-PC-C7","IMM-258T-PC-C8","IMM-258T-PC-C9","IMM-250T-PP-C10","IMM-250T-PP-C11"
+    ];
+
+    let entryMode = 'mold';   // 'mold' | 'bd'
+    let bdType = '';          // 'Load/Unload' | 'Maintenance'
+
+    function renderMachineList() {
+      const grid = el('machineList');
+      grid.innerHTML = machines.map(m =>
+        `<div class="machine-item" data-machine="${m}">${m}</div>`
+      ).join('');
+      grid.querySelectorAll('.machine-item').forEach(item => {
+        item.addEventListener('click', () => {
+          if (entryMode === 'bd') openBdTimeEntry(item.dataset.machine);
+          else openMoldEntry(item.dataset.machine);
+        });
       });
+    }
+
+    function openMachineModal(mode, type) {
+      entryMode = mode || 'mold';
+      bdType = type || '';
+      el('machineListView').style.display = 'block';
+      el('moldEntryView').style.display = 'none';
+      el('bdTimeView').style.display = 'none';
+      el('machineModal').style.display = 'flex';
+      renderMachineList();
+    }
+
+    function openMoldEntry(machine) {
+      el('machineListView').style.display = 'none';
+      el('bdTimeView').style.display = 'none';
+      el('moldEntryView').style.display = 'block';
+      el('selectedMachineName').textContent = machine;
+      el('moldNameInput').value = '';
+    }
+
+    function openBdTimeEntry(machine) {
+      el('machineListView').style.display = 'none';
+      el('moldEntryView').style.display = 'none';
+      el('bdTimeView').style.display = 'block';
+      el('bdSelectedMachineName').textContent = machine;
+      el('bdTypeLabel').textContent = bdType;
+      el('bdHourInput').value = '';
+      el('bdMinInput').value = '';
+    }
+
+    function closeMachineModal() {
+      el('machineModal').style.display = 'none';
+    }
+
+    el('modalClose').addEventListener('click', closeMachineModal);
+    el('machineModal').addEventListener('click', (e) => { if (e.target === el('machineModal')) closeMachineModal(); });
+
+    // Breakdown type buttons
+    el('bdLoadUnloadBtn').addEventListener('click', (e) => { e.stopPropagation(); openMachineModal('bd', 'Load/Unload'); });
+    el('bdMaintenanceBtn').addEventListener('click', (e) => { e.stopPropagation(); openMachineModal('bd', 'Maintenance'); });
+
+    // Clicking Mold Load/Unload or Rejection card opens the machine list (mold name flow)
+    document.querySelectorAll('.kpi-title').forEach(t => {
+      const txt = t.textContent || '';
+      if (/MOLD LOAD|REJECTION/i.test(txt)) {
+        const card = t.closest('.kpi-card');
+        card.style.cursor = 'pointer';
+        card.addEventListener('click', (e) => {
+          if (e.target.closest('button, input')) return;
+          openMachineModal('mold');
+        });
+      }
     });
+
+    // Save mold name
+    el('moldNameSaveBtn').addEventListener('click', async () => {
+      const machine = el('selectedMachineName').textContent;
+      const moldName = el('moldNameInput').value.trim();
+      if (!machine || machine === '--' || !moldName) return;
+      await fetch('/api/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ moldName, machine }) });
+      el('moldNameInput').value = '';
+      closeMachineModal();
+    });
+
+    // Save breakdown time (hour + min)
+    el('bdTimeSaveBtn').addEventListener('click', async () => {
+      const machine = el('bdSelectedMachineName').textContent;
+      const h = Number(el('bdHourInput').value) || 0;
+      const m = Number(el('bdMinInput').value) || 0;
+      if (!machine || machine === '--') return;
+      const minutes = h * 60 + m;
+      await fetch('/api/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ bdMachine: machine, bdType, bdMinutes: minutes }) });
+      el('bdHourInput').value = '';
+      el('bdMinInput').value = '';
+      closeMachineModal();
+    });
+
+    renderMachineList();
+
+    function fmtBd(min) {
+      if (!min || min <= 0) return '0m';
+      const h = Math.floor(min / 60), m = min % 60;
+      return (h ? h + 'h ' : '') + m + 'm';
+    }
+
+    function renderOeeRanking(d) {
+      const bd = d.breakdownRecords || {};
+      const moldNames = d.moldNames || {};
+      const ranked = machines.map(m => {
+        const rec = bd[m] || {};
+        const total = (rec['Load/Unload'] || 0) + (rec['Maintenance'] || 0);
+        return { machine: m, total, mold: moldNames[m] || '' };
+      }).sort((a, b) => a.total - b.total);
+
+      const best = ranked.slice(0, 5);
+      const worst = ranked.slice(-5).reverse();
+      const stopped = ranked.filter(r => r.total > 0).slice(-5).reverse();
+
+      const item = (r, cls) => `<div class="rank-item ${cls}"><span class="rank-name">${r.machine}${r.mold ? ' · ' + r.mold : ''}</span><span class="rank-val">${fmtBd(r.total)}</span></div>`;
+      el('bestOeeList').innerHTML = best.map(r => item(r, '')).join('');
+      el('worstOeeList').innerHTML = worst.map(r => item(r, 'worst')).join('');
+      el('stoppedList').innerHTML = stopped.length
+        ? stopped.map(r => item(r, 'worst')).join('')
+        : '<div class="rank-item"><span class="rank-name">NO STOPPED MACHINES</span></div>';
+    }
+
+    function renderMachineWiseTable(d) {
+      const bd = d.breakdownRecords || {};
+      const moldNames = d.moldNames || {};
+      const rows = machines.map(m => {
+        const rec = bd[m] || {};
+        const total = (rec['Load/Unload'] || 0) + (rec['Maintenance'] || 0);
+        const mold = moldNames[m] || '';
+        const name = mold ? `${m} · ${mold}` : m;
+        return `<tr>
+          <td class="mw-name">${name}</td>
+          <td>--</td>
+          <td>--</td>
+          <td>--</td>
+          <td>--</td>
+          <td>${fmtBd(total)}</td>
+          <td>--</td>
+          <td>--</td>
+        </tr>`;
+      }).join('');
+      el('machineWiseBody').innerHTML = rows;
+    }
 
     function render(d) {
       const c = d.computed || {};
       const ok = d.ok !== false;
       const hasData = !!d.data;
       setText('clock', new Date().toLocaleTimeString());
-      el('liveDot').classList.remove('off');
-      setText('liveText', 'LIVE');
+      el('liveDot').classList.toggle('off', !ok);
+      setText('liveText', ok ? 'LIVE' : 'OFFLINE');
 
       // KPI row — machine status counts (single machine monitored)
       setText('machineTotal', 1);
@@ -958,27 +1363,28 @@
       const totalMs = (c.runMs || 0) + (c.stopMs || 0);
       setBar('runBar', totalMs ? pct(c.runMs, totalMs) : (c.running ? 100 : 0));
 
-      setHTML('cycleSecBig', c.ctSec == null ? '--' : fmt(c.ctSec, 2) + '<small>s</small>');
-      setText('shotCountSmall', int(c.shots));
-      setBar('ctBar', pct(c.ctSec, 35));
-
-      if (!cavityInputFocused && c.cavity != null) el('cavityInput').value = c.cavity;
-
-      // Production summary
-      setText('sumShots', int(c.shots));
-      setText('sumPieces', int(c.pieces));
+      // Run/Stop time (Overall Efficiency card)
       setText('sumRun', hms(c.runMs));
       setText('sumStop', hms(c.stopMs));
-      setText('sumUtil', totalMs ? Math.round(pct(c.runMs, totalMs)) + '%' : '--%');
-      setText('opcClock', d.ts ? new Date(d.ts).toLocaleTimeString() : '--');
 
-      // Rejection + OEE
-      setText('rejectionVal', c.rejectionQty == null ? '--' : int(c.rejectionQty));
-      if (!rejectionInputFocused && c.rejectionQty != null) el('rejectionInput').value = c.rejectionQty;
+      // Overall Efficiency = availability (utilization)
+      setHTML('efficiencyVal', c.availability == null ? '--' : Math.round(c.availability * 100) + '<small>%</small>');
+
+      // Overall OEE
       setHTML('oeeVal', c.oee == null ? '--' : Math.round(c.oee * 100) + '<small>%</small>');
       setText('oeeAvail', c.availability == null ? '--%' : Math.round(c.availability * 100) + '%');
       setText('oeePerf', c.performance == null ? '--%' : Math.round(c.performance * 100) + '%');
       setText('oeeQuality', c.quality == null ? '--%' : Math.round(c.quality * 100) + '%');
+
+      // Data Entry
+      el('moldToggleBtn').textContent = c.moldState || 'LOADED';
+      setHTML('breakdownVal', c.breakdownTime == null ? '--' : int(c.breakdownTime) + '<small>min</small>');
+      setText('rejectionVal', c.rejectionQty == null ? '--' : int(c.rejectionQty));
+      if (!rejectionInputFocused && c.rejectionQty != null) el('rejectionInput').value = c.rejectionQty;
+
+      // OEE ranking (top 5 best / worst by breakdown time)
+      renderOeeRanking(d);
+      renderMachineWiseTable(d);
     }
 
     async function poll() {

@@ -11,11 +11,19 @@ const endpoint = process.env.OPCUA_ENDPOINT || "opc.tcp://192.168.0.15:4840";
 let cavitySetting = Number(process.env.CAVITY || 2);
 let rejectionQty = Number(process.env.REJECTION_QTY || 0);
 let idealCycleSec = Number(process.env.IDEAL_CYCLE_SEC || 25);
+let breakdownTime = Number(process.env.BREAKDOWN_TIME || 0); // minutes
+let moldState = process.env.MOLD_STATE || "LOADED";          // "LOADED" | "UNLOADED"
+let moldNames = {};                                          // machineId -> mold name
+let breakdownRecords = {};                                   // machineId -> { "Load/Unload": minutes, "Maintenance": minutes }
 try {
   const cfg = JSON.parse(fs.readFileSync(path.join(__dirname, "cfg.json"), "utf8"));
   if (Number.isFinite(Number(cfg.cavity)) && Number(cfg.cavity) > 0) cavitySetting = Math.round(Number(cfg.cavity));
   if (Number.isFinite(Number(cfg.rejectionQty)) && Number(cfg.rejectionQty) >= 0) rejectionQty = Number(cfg.rejectionQty);
   if (Number.isFinite(Number(cfg.idealCycleSec)) && Number(cfg.idealCycleSec) > 0) idealCycleSec = Number(cfg.idealCycleSec);
+  if (Number.isFinite(Number(cfg.breakdownTime)) && Number(cfg.breakdownTime) >= 0) breakdownTime = Number(cfg.breakdownTime);
+  if (cfg.moldState === "LOADED" || cfg.moldState === "UNLOADED") moldState = cfg.moldState;
+  if (cfg.moldNames && typeof cfg.moldNames === "object") moldNames = cfg.moldNames;
+  if (cfg.breakdownRecords && typeof cfg.breakdownRecords === "object") breakdownRecords = cfg.breakdownRecords;
 } catch {}
 let cavityOpcBaseline = null;
 
@@ -23,6 +31,8 @@ let cavityOpcBaseline = null;
 // responsive so offline->online recovery is detected in ~0.5s.
 const POLL_INTERVAL_MS = Number(process.env.POLL_INTERVAL_MS || 100);
 const CONNECT_TIMEOUT_MS = Number(process.env.CONNECT_TIMEOUT_MS || 500);
+// After this long without a successful read, the dashboard is considered OFFLINE.
+const OFFLINE_AFTER_MS = Number(process.env.OFFLINE_AFTER_MS || 8000);
 // Persist last-known data across restarts so the dashboard always keeps showing data.
 const STATE_FILE = path.join(__dirname, "state.json");
 
@@ -294,6 +304,8 @@ function updateState(sample){
       stopMs: state.stopMs,
       rejectionQty,
       idealCycleSec,
+      breakdownTime,
+      moldState,
       availability: oeeCalc.availability,
       performance: oeeCalc.performance,
       quality: oeeCalc.quality,
@@ -355,13 +367,32 @@ const server = http.createServer(async (req, res) => {
         idealCycleSec = Number(j.idealCycleSec);
         changed = true;
       }
+      if (Number.isFinite(Number(j.breakdownTime)) && Number(j.breakdownTime) >= 0) {
+        breakdownTime = Number(j.breakdownTime);
+        changed = true;
+      }
+      if (j.moldState === "LOADED" || j.moldState === "UNLOADED") {
+        moldState = j.moldState;
+        changed = true;
+      }
+      if (typeof j.machine === "string" && j.machine && typeof j.moldName === "string") {
+        moldNames[j.machine] = j.moldName;
+        changed = true;
+      }
+      if (typeof j.bdMachine === "string" && j.bdMachine && (j.bdType === "Load/Unload" || j.bdType === "Maintenance") && Number.isFinite(Number(j.bdMinutes))) {
+        if (!breakdownRecords[j.bdMachine]) breakdownRecords[j.bdMachine] = {};
+        breakdownRecords[j.bdMachine][j.bdType] = Number(j.bdMinutes);
+        changed = true;
+      }
       if (changed) {
-        try { fs.writeFileSync(path.join(__dirname, "cfg.json"), JSON.stringify({ cavity: cavitySetting, rejectionQty, idealCycleSec })); } catch {}
+        try { fs.writeFileSync(path.join(__dirname, "cfg.json"), JSON.stringify({ cavity: cavitySetting, rejectionQty, idealCycleSec, breakdownTime, moldState, moldNames, breakdownRecords })); } catch {}
         if (state.last?.computed) {
           const c = state.last.computed;
           c.cavity = cavitySetting;
           c.rejectionQty = rejectionQty;
           c.idealCycleSec = idealCycleSec;
+          c.breakdownTime = breakdownTime;
+          c.moldState = moldState;
           c.pieces = c.shots == null ? null : c.shots * cavitySetting;
           const o = computeOee(c.runMs || 0, c.stopMs || 0, c.ctSec, c.pieces, rejectionQty, idealCycleSec);
           c.availability = o.availability;
@@ -372,19 +403,25 @@ const server = http.createServer(async (req, res) => {
       }
     } catch {}
     res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
-    res.end(JSON.stringify({ cavity: cavitySetting, rejectionQty, idealCycleSec }));
+    res.end(JSON.stringify({ cavity: cavitySetting, rejectionQty, idealCycleSec, breakdownTime, moldState, moldNames, breakdownRecords }));
     return;
   }
   if (url.pathname === "/api/data") {
     const showLast = !!state.last;
+    const ok = state.lastSuccessAt != null && (Date.now() - state.lastSuccessAt) < OFFLINE_AFTER_MS;
+    let computed = showLast ? state.last.computed : { running: state.running, runMs: state.runMs, stopMs: state.stopMs, cavity: cavitySetting, cavityOpc: null, pieces: null, rejectionQty, idealCycleSec, breakdownTime, moldState, availability: 0, performance: 0, quality: 0, oee: 0 };
+    if (computed.breakdownTime == null) computed.breakdownTime = breakdownTime;
+    if (computed.moldState == null) computed.moldState = moldState;
     const payload = {
-      ok: true, // always online; keep last-known values, never flip to OFFLINE
+      ok,
       ts: showLast ? state.last.ts : new Date().toISOString(),
       endpoint,
       cavitySetting,
-      error: state.lastError || undefined,
+      error: ok ? undefined : (state.lastError || undefined),
       data: showLast ? state.last.data : null,
-      computed: showLast ? state.last.computed : { running: state.running, runMs: state.runMs, stopMs: state.stopMs, cavity: cavitySetting, cavityOpc: null, pieces: null, rejectionQty, idealCycleSec, availability: 0, performance: 0, quality: 0, oee: 0 },
+      computed,
+      moldNames,
+      breakdownRecords,
       history: showLast ? state.history.slice(-300) : [],
       hourly: Object.keys(state.hourly).sort().map(k => ({ hour: k.slice(11,16), full: k, produced: state.hourly[k].produced, pieces: state.hourly[k].pieces, lastShots: state.hourly[k].lastShots })),
     };

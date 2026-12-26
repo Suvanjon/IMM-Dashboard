@@ -1,9 +1,7 @@
 node_modules/
 *.log
 npm-debug.log*
-
-# local runtime data (optional: commit if you want to share last-known state)
-# state.json
+tunnel_*.txt
 
 # OS files
 Thumbs.db
