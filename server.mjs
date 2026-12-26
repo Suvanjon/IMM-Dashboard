@@ -5,7 +5,7 @@ import { fileURLToPath } from "url";
 import { OPCUAClient, AttributeIds } from "node-opcua";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const endpoint = process.env.OPCUA_ENDPOINT || "opc.tcp://192.168.0.15:4840";
+const endpoint = process.env.OPCUA_ENDPOINT || "opc.tcp://192.168.0.152:4840";
 // HMI setting "ProdCnt/Mold" (cavities). The OPC UA tag "Mold Cavity Num" reads 1 on this controller,
 // so the dashboard uses this configurable value (default 2) for cavity/pieces calculations.
 let cavitySetting = Number(process.env.CAVITY || 2);
