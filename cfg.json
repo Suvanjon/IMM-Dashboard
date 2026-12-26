@@ -1,1 +1,14 @@
-{"cavity":2,"rejectionQty":0,"idealCycleSec":25,"breakdownTime":0,"moldState":"LOADED","moldNames":{},"breakdownRecords":{"IMM-358T-PC-A1":{"Maintenance":75}}}
+{
+  "cavity": 2,
+  "rejectionQty": 0,
+  "idealCycleSec": 25,
+  "breakdownTime": 0,
+  "moldState": "LOADED",
+  "moldNames": {},
+  "breakdownRecords": {
+    "IMM-358T-PC-A1": {
+      "Maintenance": 75
+    }
+  },
+  "connectedMachine": "IMM-128T-PC-B1"
+}

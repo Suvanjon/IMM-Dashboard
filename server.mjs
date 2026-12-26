@@ -18,6 +18,7 @@ let breakdownRecords = {};                                   // machineId -> { "
 let actualCt = {};                                           // machineId -> actual cycle time (seconds)
 let runningCt = {};                                          // machineId -> running cycle time (seconds)
 let rejectionByMachine = {};                                 // machineId -> rejection qty
+let connectedMachine = "IMM-128T-PC-B1";                     // which 24-machine ID is currently connected via OPC UA
 try {
   const cfg = JSON.parse(fs.readFileSync(path.join(__dirname, "cfg.json"), "utf8"));
   if (Number.isFinite(Number(cfg.cavity)) && Number(cfg.cavity) > 0) cavitySetting = Math.round(Number(cfg.cavity));
@@ -30,6 +31,7 @@ try {
   if (cfg.actualCt && typeof cfg.actualCt === "object") actualCt = cfg.actualCt;
   if (cfg.runningCt && typeof cfg.runningCt === "object") runningCt = cfg.runningCt;
   if (cfg.rejectionByMachine && typeof cfg.rejectionByMachine === "object") rejectionByMachine = cfg.rejectionByMachine;
+  if (cfg.connectedMachine && typeof cfg.connectedMachine === "string") connectedMachine = cfg.connectedMachine;
 } catch {}
 let cavityOpcBaseline = null;
 
@@ -451,7 +453,7 @@ const server = http.createServer(async (req, res) => {
         changed = true;
       }
       if (changed) {
-        try { fs.writeFileSync(path.join(__dirname, "cfg.json"), JSON.stringify({ cavity: cavitySetting, rejectionQty, idealCycleSec, breakdownTime, moldState, moldNames, breakdownRecords, actualCt, runningCt, rejectionByMachine })); } catch {}
+        try { fs.writeFileSync(path.join(__dirname, "cfg.json"), JSON.stringify({ cavity: cavitySetting, rejectionQty, idealCycleSec, breakdownTime, moldState, moldNames, breakdownRecords, actualCt, runningCt, rejectionByMachine, connectedMachine })); } catch {}
         if (state.last?.computed) {
           const c = state.last.computed;
           c.cavity = cavitySetting;
@@ -491,6 +493,7 @@ const server = http.createServer(async (req, res) => {
       actualCt,
       runningCt,
       rejectionByMachine,
+      connectedMachine,
       history: showLast ? state.history.slice(-300) : [],
       hourly: Object.keys(state.hourly).sort().map(k => ({ hour: k.slice(11,16), full: k, produced: state.hourly[k].produced, pieces: state.hourly[k].pieces, lastShots: state.hourly[k].lastShots })),
       dailyOee: Object.keys(state.dailyOee).sort().map(k => state.dailyOee[k]),
