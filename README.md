@@ -2,6 +2,12 @@
 
 A real-time **Injection Molding Machine IoT Dashboard** for monitoring live production data from an injection molding machine (Chen Hsong / Haitian) over **OPC UA**.
 
+## 🌐 Public dashboard (view-only, anyone can open)
+
+**https://Suvanjon.github.io/IMM-Dashboard/**
+
+This is a permanent, read-only copy of the dashboard hosted on GitHub Pages. It shows the latest data pushed from the machine (auto-refreshes ~every 5 minutes). The live, editable dashboard runs locally at `http://127.0.0.1:8788/`.
+
 ## Features
 
 - **Live KPI cards** — machine status (total / running / stopped), cycle time, shot count, production, run/stop time.
