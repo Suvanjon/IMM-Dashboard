@@ -448,6 +448,9 @@ function renderMachineWiseTable(d) {
     const total = (rec['Load/Unload'] || 0) + (rec['Maintenance'] || 0);
     const mold = moldNames[m] || '';
     const name = mold ? `${m} · ${mold}` : m;
+    // running (green) / stopped (red): connected machine uses live status; others use breakdown time
+    const running = (m === conn) ? !!c.running : (total === 0);
+    const nameColor = running ? 'var(--green)' : 'var(--red)';
     if (m === conn) {
       const ct = c.ctSec == null ? '--' : fmt(c.ctSec);
       const shots = c.shots == null ? '--' : int(c.shots);
@@ -455,9 +458,9 @@ function renderMachineWiseTable(d) {
       const run = c.runMs == null ? '--' : hms(c.runMs);
       const oee = c.oee == null ? '--' : Math.round(c.oee * 100) + '%';
       const eff = c.availability == null ? '--' : Math.round(c.availability * 100) + '%';
-      return `<tr style="background:#e6f4ef"><td class="mw-name" style="color:var(--teal-dark)">${name}</td><td>${ct}</td><td>${shots}</td><td>${pieces}</td><td>${run}</td><td>${fmtBd(total)}</td><td>${oee}</td><td>${eff}</td></tr>`;
+      return `<tr style="background:#e6f4ef"><td class="mw-name" style="color:${nameColor}">${name}</td><td>${ct}</td><td>${shots}</td><td>${pieces}</td><td>${run}</td><td>${fmtBd(total)}</td><td>${oee}</td><td>${eff}</td></tr>`;
     }
-    return `<tr><td class="mw-name">${name}</td><td>--</td><td>--</td><td>--</td><td>--</td><td>${fmtBd(total)}</td><td>--</td><td>--</td></tr>`;
+    return `<tr><td class="mw-name" style="color:${nameColor}">${name}</td><td>--</td><td>--</td><td>--</td><td>--</td><td>${fmtBd(total)}</td><td>--</td><td>--</td></tr>`;
   }).join('');
   el('machineWiseBody').innerHTML = rows;
 }
