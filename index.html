@@ -441,11 +441,22 @@ function renderOeeRanking(d) {
 function renderMachineWiseTable(d) {
   const bd = d.breakdownRecords || {};
   const moldNames = d.moldNames || {};
+  const c = d.computed || {};
+  const conn = d.connectedMachine;
   const rows = machines.map(m => {
     const rec = bd[m] || {};
     const total = (rec['Load/Unload'] || 0) + (rec['Maintenance'] || 0);
     const mold = moldNames[m] || '';
     const name = mold ? `${m} · ${mold}` : m;
+    if (m === conn) {
+      const ct = c.ctSec == null ? '--' : fmt(c.ctSec);
+      const shots = c.shots == null ? '--' : int(c.shots);
+      const pieces = c.pieces == null ? '--' : int(c.pieces);
+      const run = c.runMs == null ? '--' : hms(c.runMs);
+      const oee = c.oee == null ? '--' : Math.round(c.oee * 100) + '%';
+      const eff = c.availability == null ? '--' : Math.round(c.availability * 100) + '%';
+      return `<tr style="background:#e6f4ef"><td class="mw-name" style="color:var(--teal-dark)">${name}</td><td>${ct}</td><td>${shots}</td><td>${pieces}</td><td>${run}</td><td>${fmtBd(total)}</td><td>${oee}</td><td>${eff}</td></tr>`;
+    }
     return `<tr><td class="mw-name">${name}</td><td>--</td><td>--</td><td>--</td><td>--</td><td>${fmtBd(total)}</td><td>--</td><td>--</td></tr>`;
   }).join('');
   el('machineWiseBody').innerHTML = rows;
@@ -609,6 +620,7 @@ async function loadStaticPayload() {
     actualCt: (cfg && cfg.actualCt) || {},
     runningCt: (cfg && cfg.runningCt) || {},
     rejectionByMachine: (cfg && cfg.rejectionByMachine) || {},
+    connectedMachine: (cfg && cfg.connectedMachine) || "IMM-128T-PC-B1",
     history: (state && state.history) || [],
     dailyOee: (state && state.dailyOee) ? Object.keys(state.dailyOee).sort().map(k => state.dailyOee[k]) : [],
   };

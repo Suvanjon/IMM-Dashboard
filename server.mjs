@@ -228,16 +228,9 @@ function updateState(sample){
   const prodCntMold = n(d.MoldCavityNum);
   const realProdCnt = (realOpenCnt == null || prodCntMold == null) ? null : realOpenCnt * prodCntMold;
 
-  // auto-sync cavity when the controller's OPC UA cavity tag changes
+  // cavity is now taken from the per-machine "Running Cavity" entry (data entry).
+  // OPC UA "Mold Cavity Num" is kept only for display (cavityOpc); it no longer overrides.
   const cavityOpc = n(d.MoldCavityNum);
-  if (cavityOpc != null) {
-    if (cavityOpcBaseline === null) cavityOpcBaseline = cavityOpc;
-    else if (cavityOpc !== cavityOpcBaseline) {
-      cavitySetting = cavityOpc;
-      cavityOpcBaseline = cavityOpc;
-      console.log(`OPC UA Mold Cavity Num changed -> ${cavityOpc}; dashboard cavity updated`);
-    }
-  }
 
   // running detection: shot count increased recently (within 90s)
   if (shots !== null) {
@@ -293,7 +286,9 @@ function updateState(sample){
   const backPrs = n(d.BackPrs1Set) == null ? null : n(d.BackPrs1Set) * 10;
   const injSet = n(d.InjPrs1Set) == null ? null : n(d.InjPrs1Set) * 10;
   const holdSet = n(d.HoldPrs1Set) == null ? null : n(d.HoldPrs1Set) * 10;
-  const pieces = shots == null ? null : shots * cavitySetting;
+  const connRunCavity = Number(runningCt[connectedMachine]);
+  const effCavity = (connRunCavity > 0) ? connRunCavity : cavitySetting;
+  const pieces = shots == null ? null : shots * effCavity;
   const oeeCalc = computeOee(state.runMs, state.stopMs, ct, pieces, rejectionQty, idealCycleSec);
   const point = {
     ts: sample.ts,
@@ -310,7 +305,7 @@ function updateState(sample){
       prodCntMold,
       realProdCnt,
       pieces,
-      cavity: cavitySetting,
+      cavity: effCavity,
       cavityOpc: n(d.MoldCavityNum),
       running,
       runMs: state.runMs,
@@ -456,12 +451,13 @@ const server = http.createServer(async (req, res) => {
         try { fs.writeFileSync(path.join(__dirname, "cfg.json"), JSON.stringify({ cavity: cavitySetting, rejectionQty, idealCycleSec, breakdownTime, moldState, moldNames, breakdownRecords, actualCt, runningCt, rejectionByMachine, connectedMachine })); } catch {}
         if (state.last?.computed) {
           const c = state.last.computed;
-          c.cavity = cavitySetting;
+          const effC = (Number(runningCt[connectedMachine]) > 0) ? Number(runningCt[connectedMachine]) : cavitySetting;
+          c.cavity = effC;
           c.rejectionQty = rejectionQty;
           c.idealCycleSec = idealCycleSec;
           c.breakdownTime = breakdownTime;
           c.moldState = moldState;
-          c.pieces = c.shots == null ? null : c.shots * cavitySetting;
+          c.pieces = c.shots == null ? null : c.shots * effC;
           const o = computeOee(c.runMs || 0, c.stopMs || 0, c.ctSec, c.pieces, rejectionQty, idealCycleSec);
           c.availability = o.availability;
           c.performance = o.performance;
