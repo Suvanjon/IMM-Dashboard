@@ -1402,15 +1402,6 @@
       }
     }
 
-    function showStaticBanner() {
-      if (document.getElementById('staticBanner')) return;
-      const b = document.createElement('div');
-      b.id = 'staticBanner';
-      b.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:9999;background:linear-gradient(90deg,#00695c,#00897a);color:#fff;font:600 12px/1.4 Cambria,Georgia,serif;letter-spacing:.5px;text-align:center;padding:5px 12px;box-shadow:0 2px 8px rgba(0,0,0,.2);';
-      b.textContent = 'PUBLIC VIEW — read-only. Data refreshes automatically from your machine.';
-      document.body.prepend(b);
-    }
-
     async function loadStaticPayload() {
       const [state, cfg] = await Promise.all([
         fetch('state.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null),
@@ -1448,7 +1439,6 @@
       } catch (e) {
         // No live API (e.g. hosted on GitHub Pages) — fall back to static files.
         STATIC_MODE = true;
-        showStaticBanner();
         lastStaticLoad = Date.now();
         try { render(await loadStaticPayload()); } catch (e2) {}
       }
