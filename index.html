@@ -203,7 +203,7 @@ input:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px rgba(0,12
             <div class="entry-box" id="moldLoadUnloadCard" style="cursor:pointer">
               <h4>Mold Load/Unload</h4>
               <div class="entry-row"><button class="btn green" id="moldSelectBtn">SELECT MACHINE</button></div>
-              <div class="hint">Set mold name, actual & running CT.</div>
+              <div class="hint">Set mold name, actual & running cavity.</div>
             </div>
             <div class="entry-box">
               <h4>Breakdown Time</h4>
@@ -244,12 +244,12 @@ input:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px rgba(0,12
             <input id="moldNameInput" type="text" placeholder="Enter mold name" />
           </div>
           <div>
-            <div style="font-size:10px;color:var(--muted);margin-bottom:4px">Actual CT (sec)</div>
-            <input id="moldActualCtInput" type="number" min="0" step="0.1" placeholder="Actual cycle time" />
+            <div style="font-size:10px;color:var(--muted);margin-bottom:4px">Actual Cavity</div>
+            <input id="moldActualCtInput" type="number" min="0" step="1" placeholder="Actual cavity" />
           </div>
           <div>
-            <div style="font-size:10px;color:var(--muted);margin-bottom:4px">Running CT (sec)</div>
-            <input id="moldRunningCtInput" type="number" min="0" step="0.1" placeholder="Running cycle time" />
+            <div style="font-size:10px;color:var(--muted);margin-bottom:4px">Running Cavity</div>
+            <input id="moldRunningCtInput" type="number" min="0" step="1" placeholder="Running cavity" />
           </div>
           <button class="btn" id="moldNameSaveBtn">SAVE</button>
         </div>
