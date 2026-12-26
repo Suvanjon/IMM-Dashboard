@@ -75,7 +75,7 @@ main{min-width:0;display:flex;flex-direction:column}
 .table-scroll{border-radius:8px}
 table{width:100%;border-collapse:collapse;font-size:10px}
 th{text-align:left;color:#fff;font-weight:700;padding:7px 6px;border-bottom:1px solid #cfe0da;position:sticky;top:0;background:linear-gradient(180deg,var(--teal),var(--teal-dark));text-transform:uppercase;font-size:9px;letter-spacing:.4px}
-td{padding:7px 6px;border-bottom:1px solid #b6c6d0;color:var(--muted)}
+td{padding:7px 6px;border-bottom:1px solid #e2ece8;color:var(--muted)}
 tr:nth-child(even) td{background:#f4faf8}
 tr:hover td{background:#e8f4ef}
 .mw-name{color:var(--text);font-weight:700}
@@ -90,7 +90,7 @@ tr:hover td{background:#e8f4ef}
 
 /* Data entry */
 .entry-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:11px}
-.entry-box{background:#c3d1da;border:1px solid #a8b8c3;border-radius:10px;padding:13px;box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+.entry-box{background:#f2f8f6;border:1px solid #d8e7e2;border-radius:10px;padding:13px;box-shadow:inset 0 1px 0 #fff}
 .entry-box h4{margin:0 0 10px;font-size:9px;text-transform:uppercase;letter-spacing:.5px;color:var(--teal-dark);font-weight:800}
 .entry-row{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
 .btn{background:linear-gradient(145deg,var(--teal),var(--teal-dark));color:#fff;border:1px solid var(--teal-dark);border-radius:6px;padding:8px 13px;font-size:11px;font-weight:700;cursor:pointer;letter-spacing:.3px;transition:transform .12s ease,box-shadow .12s ease;box-shadow:0 3px 8px rgba(0,90,75,.25),inset 0 1px 0 rgba(255,255,255,.25)}
@@ -100,23 +100,23 @@ tr:hover td{background:#e8f4ef}
 .btn.green:hover{box-shadow:0 5px 12px rgba(34,122,63,.32)}
 .btn.orange{background:linear-gradient(145deg,#e6a23c,#c9831a);border-color:#c9831a}
 .btn.orange:hover{box-shadow:0 5px 12px rgba(201,131,26,.32)}
-input[type=number],input[type=text]{background:#e6eef3;border:1px solid #9db0bc;border-radius:6px;color:var(--text);padding:8px 10px;font-size:12px;width:100%;min-width:60px;box-shadow:inset 0 1px 3px rgba(0,0,0,.10)}
+input[type=number],input[type=text]{background:#fff;border:1px solid #cfe0da;border-radius:6px;color:var(--text);padding:8px 10px;font-size:12px;width:100%;min-width:60px;box-shadow:inset 0 1px 3px rgba(20,60,70,.08)}
 input:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px rgba(0,122,107,.12)}
 .big-val{font-size:22px;font-weight:800}
 .hint{font-size:9px;color:var(--muted);margin-top:8px}
 
-.footer{text-align:center;color:#9fb4c2;font-size:9px;padding:10px;border-top:1px solid rgba(255,255,255,.08);flex:0 0 auto}
+.footer{text-align:center;color:#9fc4bd;font-size:9px;padding:10px;border-top:1px solid rgba(255,255,255,.08);flex:0 0 auto}
 
 /* Modal */
 .modal-overlay{position:fixed;inset:0;background:rgba(15,40,50,.5);display:flex;align-items:center;justify-content:center;z-index:100;backdrop-filter:blur(3px)}
-.modal{background:#d7e3e9;border:1px solid #9db0bc;border-radius:12px;width:min(680px,92vw);max-height:86vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 70px rgba(0,0,0,.45)}
-.modal-head{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid #9db0bc;background:linear-gradient(180deg,#c8d6df,#d7e3e9)}
+.modal{background:#fff;border:1px solid #cfe0da;border-radius:12px;width:min(680px,92vw);max-height:86vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 70px rgba(0,0,0,.5)}
+.modal-head{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#f4faf8,#fff)}
 .modal-title{font-size:12px;font-weight:800;letter-spacing:.5px;color:var(--teal-dark)}
 .modal-close{background:none;border:none;color:var(--muted);font-size:18px;cursor:pointer;padding:4px}
 .modal-close:hover{color:var(--red)}
 .modal-body{padding:18px;overflow:auto}
 .machine-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.machine-item{background:#c3d1da;border:1px solid #a8b8c3;border-radius:8px;padding:11px 9px;font-size:10px;cursor:pointer;text-align:center;color:var(--text);font-weight:600;transition:background .12s}
+.machine-item{background:#f2f8f6;border:1px solid #d8e7e2;border-radius:8px;padding:11px 9px;font-size:10px;cursor:pointer;text-align:center;color:var(--text);font-weight:600;transition:background .12s}
 .machine-item:hover{background:var(--teal);color:#fff}
 .mold-entry-title{font-size:13px;font-weight:700;color:var(--text);margin-bottom:12px}
 
