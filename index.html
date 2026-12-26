@@ -585,8 +585,25 @@ function render(d) {
 let STATIC_MODE = false;
 let lastStaticLoad = 0;
 
+// Public data-entry endpoint (Google Apps Script web app URL). Set once deployed.
+const APPS_SCRIPT_URL = "";
+
+async function publicSave(body) {
+  if (!APPS_SCRIPT_URL) throw new Error('Data entry endpoint not configured yet');
+  const res = await fetch(APPS_SCRIPT_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error('Save failed');
+  return { ok: true };
+}
+
 async function saveConfig(body) {
-  if (STATIC_MODE) { alert('This is a read-only public view. Edits are made on the main dashboard.'); return null; }
+  if (STATIC_MODE) {
+    try { await publicSave(body); alert('Saved! Dashboard updates in ~30 seconds.'); return { ok: true }; }
+    catch (e) { alert('Save failed: ' + e.message); return null; }
+  }
   try {
     const res = await fetch('/api/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     return res.ok ? res.json() : null;

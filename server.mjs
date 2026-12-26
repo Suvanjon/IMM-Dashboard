@@ -384,6 +384,69 @@ async function discoverOpcUa() {
   return null;
 }
 
+// --- Read data entry written by the public dashboard (via Google Sheets) ---
+const SHEET_ID = "1dKiGDeXHWayealgvjLAY9alvsD7LPDX3CYltx7WiIzA";
+let gToken = null;
+try { gToken = JSON.parse(fs.readFileSync(path.join(__dirname, "google-token.json"), "utf8")); } catch {}
+
+async function getSheetAccessToken() {
+  if (!gToken) return null;
+  try {
+    const r = await fetch("https://oauth2.googleapis.com/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ client_id: gToken.client_id, client_secret: gToken.client_secret, refresh_token: gToken.refresh_token, grant_type: "refresh_token" }),
+    });
+    const j = await r.json();
+    return j.access_token || null;
+  } catch { return null; }
+}
+
+let dataEntryCount = 0;
+async function pollDataEntry() {
+  const token = await getSheetAccessToken();
+  if (!token) return;
+  try {
+    const r = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}/values/DataEntry!A:H`, { headers: { Authorization: "Bearer " + token } });
+    if (!r.ok) return;
+    const j = await r.json();
+    const rows = j.values || [];
+    if (rows.length <= dataEntryCount) return;
+    let changed = false;
+    for (let i = dataEntryCount; i < rows.length; i++) {
+      const row = rows[i] || [];
+      const machine = row[1] || "";
+      if (!machine || machine === "Machine") continue; // skip empty + header row
+      const moldName = row[2] || "";
+      const actCt = row[3], runCt = row[4], rejection = row[5], bdType = row[6] || "", bdMinutes = row[7];
+      if (moldName) { moldNames[machine] = moldName; changed = true; }
+      if (actCt != null && actCt !== "" && Number.isFinite(Number(actCt))) { actualCt[machine] = Number(actCt); changed = true; }
+      if (runCt != null && runCt !== "" && Number.isFinite(Number(runCt))) { runningCt[machine] = Number(runCt); changed = true; }
+      if (rejection != null && rejection !== "" && Number.isFinite(Number(rejection))) { rejectionByMachine[machine] = Number(rejection); changed = true; }
+      if (bdType && bdMinutes != null && bdMinutes !== "" && Number.isFinite(Number(bdMinutes))) { if (!breakdownRecords[machine]) breakdownRecords[machine] = {}; breakdownRecords[machine][bdType] = Number(bdMinutes); changed = true; }
+    }
+    dataEntryCount = rows.length;
+    if (changed) {
+      try { fs.writeFileSync(path.join(__dirname, "cfg.json"), JSON.stringify({ cavity: cavitySetting, rejectionQty, idealCycleSec, breakdownTime, moldState, moldNames, breakdownRecords, actualCt, runningCt, rejectionByMachine, connectedMachine })); } catch {}
+      if (state.last?.computed) {
+        const c = state.last.computed;
+        const effC = (Number(runningCt[connectedMachine]) > 0) ? Number(runningCt[connectedMachine]) : cavitySetting;
+        const connRej = rejectionByMachine[connectedMachine];
+        const effRej = (connRej != null) ? Number(connRej) : rejectionQty;
+        c.cavity = effC;
+        c.rejectionQty = effRej;
+        c.pieces = c.shots == null ? null : c.shots * effC;
+        const o = computeOee(c.runMs || 0, c.stopMs || 0, c.ctSec, c.pieces, effRej, c.ctSec);
+        c.availability = o.availability;
+        c.performance = o.performance;
+        c.quality = o.quality;
+        c.oee = o.oee;
+      }
+      console.log("Applied data entry from public dashboard");
+    }
+  } catch {}
+}
+
 async function pollLoop(){
   while(true){
     const sample = await readData();
@@ -563,4 +626,8 @@ server.listen(port, "127.0.0.1", () => {
       }
     } catch {}
   }, 30000);
+
+  // periodic data-entry poll: read entries written by the public dashboard via Google Sheets
+  setInterval(pollDataEntry, 30000);
+  pollDataEntry();
 });
