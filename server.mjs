@@ -7,7 +7,7 @@ import { fileURLToPath } from "url";
 import { OPCUAClient, AttributeIds } from "node-opcua";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-let endpoint = process.env.OPCUA_ENDPOINT || "opc.tcp://192.168.1.8:4840";
+let endpoint = process.env.OPCUA_ENDPOINT || "opc.tcp://192.168.0.152:4840";
 // HMI setting "ProdCnt/Mold" (cavities). The OPC UA tag "Mold Cavity Num" reads 1 on this controller,
 // so the dashboard uses this configurable value (default 2) for cavity/pieces calculations.
 let cavitySetting = Number(process.env.CAVITY || 2);
@@ -49,17 +49,31 @@ const STATE_FILE = path.join(__dirname, "state.json");
 const LIVE_DATA_LOG = path.join(__dirname, "live-data.csv");
 
 const nodes = [
-  ["CycTime", "ns=1;s=ProductionCycle"],      // cycle time (seconds)
-  ["OpenCnt", "ns=1;s=ProductionCount"],      // shot / production count
-  ["GoodCnt", "ns=1;s=ProductionGoodCount"],  // good count
-  ["MoldCavityNum", "ns=1;s=MoldCavity"],     // cavity
-  ["Temp1Real", "ns=1;s=TempZ1Now"],
-  ["Temp2Real", "ns=1;s=TempZ2Now"],
-  ["Temp3Real", "ns=1;s=TempZ3Now"],
-  ["Temp4Real", "ns=1;s=TempZ4Now"],
-  ["Temp5Real", "ns=1;s=TempZ5Now"],
-  ["Temp6Real", "ns=1;s=TempZ6Now"],
-  ["Temp7Real", "ns=1;s=TempZ7Now"],
+  // Machine A — numeric node IDs (Chen Hsong MK7)
+  ["CycTime_Low", "ns=1;i=1441823"],
+  ["CycTime_Hi", "ns=1;i=1441838"],
+  ["OpenCnt_Low", "ns=1;i=538312707"],
+  ["OpenCnt_Hi", "ns=1;i=538312706"],
+  ["MoldCavityNum", "ns=1;i=4244635818"],
+  ["Temp1Real", "ns=1;i=236322819"],
+  ["Temp2Real", "ns=1;i=236322820"],
+  ["Temp3Real", "ns=1;i=236322821"],
+  ["Temp4Real", "ns=1;i=236322822"],
+  ["Temp5Real", "ns=1;i=236322823"],
+  ["Temp6Real", "ns=1;i=236322824"],
+  ["Temp7Real", "ns=1;i=236322825"],
+  // Machine B — string node IDs ("injection" folder)
+  ["ProdCycle", "ns=1;s=ProductionCycle"],
+  ["ProdCount", "ns=1;s=ProductionCount"],
+  ["GoodCnt", "ns=1;s=ProductionGoodCount"],
+  ["MoldCavityStr", "ns=1;s=MoldCavity"],
+  ["TempZ1Now", "ns=1;s=TempZ1Now"],
+  ["TempZ2Now", "ns=1;s=TempZ2Now"],
+  ["TempZ3Now", "ns=1;s=TempZ3Now"],
+  ["TempZ4Now", "ns=1;s=TempZ4Now"],
+  ["TempZ5Now", "ns=1;s=TempZ5Now"],
+  ["TempZ6Now", "ns=1;s=TempZ6Now"],
+  ["TempZ7Now", "ns=1;s=TempZ7Now"],
 ];
 
 function n(v){ return (v === null || v === undefined) ? null : Number(v); }
@@ -189,17 +203,19 @@ function getShiftStart(date){
 function updateState(sample){
   const now = Date.now();
   const d = sample.data;
-  const ctRaw = n(d.CycTime);
-  const shots = n(d.OpenCnt);
+  // Detect which machine is connected: A = numeric tags, B = string ("injection") tags
+  const isMachineB = (n(d.ProdCycle) != null || n(d.ProdCount) != null);
+  const ctRaw = isMachineB ? n(d.ProdCycle) : pairVal(d.CycTime_Low, d.CycTime_Hi);
+  const shots = isMachineB ? n(d.ProdCount) : pairVal(d.OpenCnt_Low, d.OpenCnt_Hi);
   const alarm = 0;
-  const ct = ctRaw == null ? null : ctRaw;  // already in seconds
+  const ct = ctRaw == null ? null : (isMachineB ? ctRaw : ctRaw / 100.0);
   const realOpenCnt = shots;
-  const prodCntMold = n(d.MoldCavityNum);
+  const prodCntMold = isMachineB ? n(d.MoldCavityStr) : n(d.MoldCavityNum);
   const realProdCnt = (realOpenCnt == null || prodCntMold == null) ? null : realOpenCnt * prodCntMold;
 
   // cavity is now taken from the per-machine "Running Cavity" entry (data entry).
-  // OPC UA "Mold Cavity Num" is kept only for display (cavityOpc); it no longer overrides.
-  const cavityOpc = n(d.MoldCavityNum);
+  // OPC UA cavity tag is kept only for display (cavityOpc); it no longer overrides.
+  const cavityOpc = isMachineB ? n(d.MoldCavityStr) : n(d.MoldCavityNum);
 
   // running detection: shot count increased recently (within 90s)
   if (shots !== null) {
@@ -248,7 +264,9 @@ function updateState(sample){
     h.lastShots = shots;
   }
 
-  const temps = [1,2,3,4,5,6,7].map(i => n(d[`Temp${i}Real`]));
+  const temps = isMachineB
+    ? [1,2,3,4,5,6,7].map(i => n(d[`TempZ${i}Now`]))
+    : [1,2,3,4,5,6,7].map(i => n(d[`Temp${i}Real`]));
   const tempSets = [];
   const injPrs = null;
   const holdPrs = null;
@@ -279,7 +297,7 @@ function updateState(sample){
       realProdCnt,
       pieces,
       cavity: effCavity,
-      cavityOpc: n(d.MoldCavityNum),
+      cavityOpc,
       running,
       runMs: state.runMs,
       stopMs: state.stopMs,
