@@ -15,6 +15,9 @@ let breakdownTime = Number(process.env.BREAKDOWN_TIME || 0); // minutes
 let moldState = process.env.MOLD_STATE || "LOADED";          // "LOADED" | "UNLOADED"
 let moldNames = {};                                          // machineId -> mold name
 let breakdownRecords = {};                                   // machineId -> { "Load/Unload": minutes, "Maintenance": minutes }
+let actualCt = {};                                           // machineId -> actual cycle time (seconds)
+let runningCt = {};                                          // machineId -> running cycle time (seconds)
+let rejectionByMachine = {};                                 // machineId -> rejection qty
 try {
   const cfg = JSON.parse(fs.readFileSync(path.join(__dirname, "cfg.json"), "utf8"));
   if (Number.isFinite(Number(cfg.cavity)) && Number(cfg.cavity) > 0) cavitySetting = Math.round(Number(cfg.cavity));
@@ -24,6 +27,9 @@ try {
   if (cfg.moldState === "LOADED" || cfg.moldState === "UNLOADED") moldState = cfg.moldState;
   if (cfg.moldNames && typeof cfg.moldNames === "object") moldNames = cfg.moldNames;
   if (cfg.breakdownRecords && typeof cfg.breakdownRecords === "object") breakdownRecords = cfg.breakdownRecords;
+  if (cfg.actualCt && typeof cfg.actualCt === "object") actualCt = cfg.actualCt;
+  if (cfg.runningCt && typeof cfg.runningCt === "object") runningCt = cfg.runningCt;
+  if (cfg.rejectionByMachine && typeof cfg.rejectionByMachine === "object") rejectionByMachine = cfg.rejectionByMachine;
 } catch {}
 let cavityOpcBaseline = null;
 
@@ -427,13 +433,25 @@ const server = http.createServer(async (req, res) => {
         moldNames[j.machine] = j.moldName;
         changed = true;
       }
+      if (typeof j.machine === "string" && j.machine && Number.isFinite(Number(j.actualCt)) && Number(j.actualCt) >= 0) {
+        actualCt[j.machine] = Number(j.actualCt);
+        changed = true;
+      }
+      if (typeof j.machine === "string" && j.machine && Number.isFinite(Number(j.runningCt)) && Number(j.runningCt) >= 0) {
+        runningCt[j.machine] = Number(j.runningCt);
+        changed = true;
+      }
+      if (typeof j.machine === "string" && j.machine && Number.isFinite(Number(j.rejection)) && Number(j.rejection) >= 0) {
+        rejectionByMachine[j.machine] = Number(j.rejection);
+        changed = true;
+      }
       if (typeof j.bdMachine === "string" && j.bdMachine && (j.bdType === "Load/Unload" || j.bdType === "Maintenance") && Number.isFinite(Number(j.bdMinutes))) {
         if (!breakdownRecords[j.bdMachine]) breakdownRecords[j.bdMachine] = {};
         breakdownRecords[j.bdMachine][j.bdType] = Number(j.bdMinutes);
         changed = true;
       }
       if (changed) {
-        try { fs.writeFileSync(path.join(__dirname, "cfg.json"), JSON.stringify({ cavity: cavitySetting, rejectionQty, idealCycleSec, breakdownTime, moldState, moldNames, breakdownRecords })); } catch {}
+        try { fs.writeFileSync(path.join(__dirname, "cfg.json"), JSON.stringify({ cavity: cavitySetting, rejectionQty, idealCycleSec, breakdownTime, moldState, moldNames, breakdownRecords, actualCt, runningCt, rejectionByMachine })); } catch {}
         if (state.last?.computed) {
           const c = state.last.computed;
           c.cavity = cavitySetting;
@@ -451,7 +469,7 @@ const server = http.createServer(async (req, res) => {
       }
     } catch {}
     res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
-    res.end(JSON.stringify({ cavity: cavitySetting, rejectionQty, idealCycleSec, breakdownTime, moldState, moldNames, breakdownRecords }));
+    res.end(JSON.stringify({ cavity: cavitySetting, rejectionQty, idealCycleSec, breakdownTime, moldState, moldNames, breakdownRecords, actualCt, runningCt, rejectionByMachine }));
     return;
   }
   if (url.pathname === "/api/data") {
@@ -470,6 +488,9 @@ const server = http.createServer(async (req, res) => {
       computed,
       moldNames,
       breakdownRecords,
+      actualCt,
+      runningCt,
+      rejectionByMachine,
       history: showLast ? state.history.slice(-300) : [],
       hourly: Object.keys(state.hourly).sort().map(k => ({ hour: k.slice(11,16), full: k, produced: state.hourly[k].produced, pieces: state.hourly[k].pieces, lastShots: state.hourly[k].lastShots })),
       dailyOee: Object.keys(state.dailyOee).sort().map(k => state.dailyOee[k]),

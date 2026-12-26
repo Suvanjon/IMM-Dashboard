@@ -200,10 +200,10 @@ input:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px rgba(0,12
       <section class="row row-1" id="entry">
         <div class="panel"><h3>Data Entry</h3>
           <div class="entry-grid">
-            <div class="entry-box">
-              <h4>Mold Load / Unload</h4>
-              <div class="entry-row"><button class="btn green" id="moldToggleBtn">LOADED</button></div>
-              <div class="hint">Toggle current mold status.</div>
+            <div class="entry-box" id="moldLoadUnloadCard" style="cursor:pointer">
+              <h4>Mold Load/Unload</h4>
+              <div class="entry-row"><button class="btn green" id="moldSelectBtn">SELECT MACHINE</button></div>
+              <div class="hint">Set mold name, actual & running CT.</div>
             </div>
             <div class="entry-box">
               <h4>Breakdown Time</h4>
@@ -211,15 +211,12 @@ input:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px rgba(0,12
                 <button class="btn orange small" id="bdLoadUnloadBtn">LOAD/UNLOAD</button>
                 <button class="btn orange small" id="bdMaintenanceBtn">MAINTENANCE</button>
               </div>
-              <div class="hint">Current breakdown: <b id="breakdownVal" style="color:#fff">--</b></div>
+              <div class="hint">Current breakdown: <b id="breakdownVal" style="color:var(--teal)">--</b></div>
             </div>
-            <div class="entry-box">
+            <div class="entry-box" id="rejectionEntryCard" style="cursor:pointer">
               <h4>Rejection Entry</h4>
-              <div class="entry-row">
-                <input id="rejectionInput" type="number" min="0" value="0" />
-                <button class="btn small" id="rejectionBtn">SAVE</button>
-              </div>
-              <div class="hint">Rejected pieces: <b id="rejectionVal" style="color:#fff">--</b></div>
+              <div class="entry-row"><button class="btn" id="rejectionSelectBtn">SELECT MACHINE</button></div>
+              <div class="hint">Set rejection qty per machine.</div>
             </div>
           </div>
         </div>
@@ -241,7 +238,31 @@ input:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px rgba(0,12
       <div id="machineListView"><div class="machine-grid" id="machineList"></div></div>
       <div id="moldEntryView" style="display:none">
         <div class="mold-entry-title" id="selectedMachineName">--</div>
-        <div class="entry-row"><input id="moldNameInput" type="text" placeholder="Enter mold name" style="flex:1" /><button class="btn" id="moldNameSaveBtn">SAVE</button></div>
+        <div style="display:grid;gap:10px">
+          <div>
+            <div style="font-size:10px;color:var(--muted);margin-bottom:4px">Mold Name</div>
+            <input id="moldNameInput" type="text" placeholder="Enter mold name" />
+          </div>
+          <div>
+            <div style="font-size:10px;color:var(--muted);margin-bottom:4px">Actual CT (sec)</div>
+            <input id="moldActualCtInput" type="number" min="0" step="0.1" placeholder="Actual cycle time" />
+          </div>
+          <div>
+            <div style="font-size:10px;color:var(--muted);margin-bottom:4px">Running CT (sec)</div>
+            <input id="moldRunningCtInput" type="number" min="0" step="0.1" placeholder="Running cycle time" />
+          </div>
+          <button class="btn" id="moldNameSaveBtn">SAVE</button>
+        </div>
+      </div>
+      <div id="rejectionEntryView" style="display:none">
+        <div class="mold-entry-title" id="rejectionSelectedMachineName">--</div>
+        <div style="display:grid;gap:10px">
+          <div>
+            <div style="font-size:10px;color:var(--muted);margin-bottom:4px">Rejection Qty</div>
+            <input id="rejectionQtyInput" type="number" min="0" placeholder="Rejection qty" />
+          </div>
+          <button class="btn" id="rejectionSaveBtn">SAVE</button>
+        </div>
       </div>
       <div id="bdTimeView" style="display:none">
         <div class="mold-entry-title" id="bdSelectedMachineName">--</div>
