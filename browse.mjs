@@ -1,6 +1,6 @@
 import { OPCUAClient, AttributeIds } from "node-opcua";
 
-const endpoint = "opc.tcp://192.168.0.152:4840";
+const endpoint = "opc.tcp://192.168.1.8:4840";
 
 async function browse(client, session, nodeId, depth, results) {
   if (depth > 4) return;

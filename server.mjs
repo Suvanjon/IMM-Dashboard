@@ -5,7 +5,7 @@ import { fileURLToPath } from "url";
 import { OPCUAClient, AttributeIds } from "node-opcua";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const endpoint = process.env.OPCUA_ENDPOINT || "opc.tcp://192.168.0.152:4840";
+const endpoint = process.env.OPCUA_ENDPOINT || "opc.tcp://192.168.1.8:4840";
 // HMI setting "ProdCnt/Mold" (cavities). The OPC UA tag "Mold Cavity Num" reads 1 on this controller,
 // so the dashboard uses this configurable value (default 2) for cavity/pieces calculations.
 let cavitySetting = Number(process.env.CAVITY || 2);
@@ -47,50 +47,17 @@ const STATE_FILE = path.join(__dirname, "state.json");
 const LIVE_DATA_LOG = path.join(__dirname, "live-data.csv");
 
 const nodes = [
-  ["CycTime_Low", "ns=1;i=1441823"],
-  ["CycTime_Hi", "ns=1;i=1441838"],
-  ["ProdTime_Low", "ns=1;i=1441837"],
-  ["ProdTime_Hi", "ns=1;i=1441801"],
-  ["OpenCnt_Low", "ns=1;i=538312707"],
-  ["OpenCnt_Hi", "ns=1;i=538312706"],
-  ["InjectTime", "ns=1;i=269877250"],
-  ["ChargeTime", "ns=1;i=269877258"],
-  ["CloseTime", "ns=1;i=538312711"],
-  ["OpenTime", "ns=1;i=538312718"],
-  ["EjectTime", "ns=1;i=555089922"],
-  ["MaxInjPrs", "ns=1;i=269877268"],
-  ["MaxHoldPrs", "ns=1;i=269877269"],
-  ["InjectPos", "ns=1;i=118882306"],
-  ["MoldCavityNum", "ns=1;i=4244635818"],
-  ["WorkOrder_Low", "ns=1;i=4244635819"],
-  ["WorkOrder_Hi", "ns=1;i=4244635835"],
-  ["TotalNum_Low", "ns=1;i=4279238701"],
-  ["TotalNum_Hi", "ns=1;i=4279238706"],
-  ["MachineAlarm", "ns=1;i=4279238703"],
-  ["TrainState", "ns=1;i=4279238702"],
-  ["OperateState", "ns=1;i=1441794"],
-  ["Alarm1", "ns=1;i=4279238665"],
-  ["Alarm2", "ns=1;i=4279238666"],
-  ["Temp1Real", "ns=1;i=236322819"],
-  ["Temp2Real", "ns=1;i=236322820"],
-  ["Temp3Real", "ns=1;i=236322821"],
-  ["Temp4Real", "ns=1;i=236322822"],
-  ["Temp5Real", "ns=1;i=236322823"],
-  ["Temp6Real", "ns=1;i=236322824"],
-  ["Temp7Real", "ns=1;i=236322825"],
-  ["Temp1Set", "ns=1;i=236126209"],
-  ["Temp2Set", "ns=1;i=236126210"],
-  ["Temp3Set", "ns=1;i=236126211"],
-  ["Temp4Set", "ns=1;i=236126212"],
-  ["Temp5Set", "ns=1;i=236126213"],
-  ["Temp6Set", "ns=1;i=236126214"],
-  ["Temp7Set", "ns=1;i=236126215"],
-  ["InjPrs1Set", "ns=1;i=269746176"],
-  ["HoldPrs1Set", "ns=1;i=269746186"],
-  ["ChargePrs1Set", "ns=1;i=269746246"],
-  ["BackPrs1Set", "ns=1;i=269746251"],
-  ["TurnHoldPrs", "ns=1;i=269877255"],
-  ["ClampMoldPos", "ns=1;i=118882307"],
+  ["CycTime", "ns=1;s=ProductionCycle"],      // cycle time (seconds)
+  ["OpenCnt", "ns=1;s=ProductionCount"],      // shot / production count
+  ["GoodCnt", "ns=1;s=ProductionGoodCount"],  // good count
+  ["MoldCavityNum", "ns=1;s=MoldCavity"],     // cavity
+  ["Temp1Real", "ns=1;s=TempZ1Now"],
+  ["Temp2Real", "ns=1;s=TempZ2Now"],
+  ["Temp3Real", "ns=1;s=TempZ3Now"],
+  ["Temp4Real", "ns=1;s=TempZ4Now"],
+  ["Temp5Real", "ns=1;s=TempZ5Now"],
+  ["Temp6Real", "ns=1;s=TempZ6Now"],
+  ["Temp7Real", "ns=1;s=TempZ7Now"],
 ];
 
 function n(v){ return (v === null || v === undefined) ? null : Number(v); }
@@ -220,11 +187,11 @@ function getShiftStart(date){
 function updateState(sample){
   const now = Date.now();
   const d = sample.data;
-  const ctRaw = pairVal(d.CycTime_Low, d.CycTime_Hi);
-  const shots = pairVal(d.OpenCnt_Low, d.OpenCnt_Hi);
-  const alarm = n(d.MachineAlarm);
-  const ct = ctRaw == null ? null : ctRaw / 100.0;
-  const realOpenCnt = pairVal(d.OpenCnt_Low, d.OpenCnt_Hi);
+  const ctRaw = n(d.CycTime);
+  const shots = n(d.OpenCnt);
+  const alarm = 0;
+  const ct = ctRaw == null ? null : ctRaw;  // already in seconds
+  const realOpenCnt = shots;
   const prodCntMold = n(d.MoldCavityNum);
   const realProdCnt = (realOpenCnt == null || prodCntMold == null) ? null : realOpenCnt * prodCntMold;
 
@@ -280,12 +247,12 @@ function updateState(sample){
   }
 
   const temps = [1,2,3,4,5,6,7].map(i => n(d[`Temp${i}Real`]));
-  const tempSets = [1,2,3,4,5,6,7].map(i => n(d[`Temp${i}Set`]));
-  const injPrs = n(d.MaxInjPrs);
-  const holdPrs = n(d.MaxHoldPrs);
-  const backPrs = n(d.BackPrs1Set) == null ? null : n(d.BackPrs1Set) * 10;
-  const injSet = n(d.InjPrs1Set) == null ? null : n(d.InjPrs1Set) * 10;
-  const holdSet = n(d.HoldPrs1Set) == null ? null : n(d.HoldPrs1Set) * 10;
+  const tempSets = [];
+  const injPrs = null;
+  const holdPrs = null;
+  const backPrs = null;
+  const injSet = null;
+  const holdSet = null;
   const connRunCavity = Number(runningCt[connectedMachine]);
   const effCavity = (connRunCavity > 0) ? connRunCavity : cavitySetting;
   const pieces = shots == null ? null : shots * effCavity;
@@ -329,9 +296,9 @@ function updateState(sample){
       backPrs,
       injSet,
       holdSet,
-      operateState: n(d.OperateState),
-      alarm1: n(d.Alarm1),
-      alarm2: n(d.Alarm2),
+      operateState: null,
+      alarm1: 0,
+      alarm2: 0,
     },
   };
   state.history.push(point);
