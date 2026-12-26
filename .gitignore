@@ -2,6 +2,12 @@ node_modules/
 *.log
 npm-debug.log*
 tunnel_*.txt
+oauth_*.txt
+lhr_*.txt
+auth-url.txt
+google-token.json
+live-data.csv
+.ssh/
 
 # OS files
 Thumbs.db

@@ -1178,9 +1178,8 @@
     el('moldToggleBtn').addEventListener('click', async () => {
       const cur = el('moldToggleBtn').textContent;
       const next = cur === 'UNLOADED' ? 'LOADED' : 'UNLOADED';
-      const res = await fetch('/api/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ moldState: next }) });
-      const j = await res.json();
-      el('moldToggleBtn').textContent = j.moldState;
+      const j = await saveConfig({ moldState: next });
+      if (j) el('moldToggleBtn').textContent = j.moldState;
     });
 
     // Data entry: Rejection
@@ -1190,9 +1189,8 @@
     el('rejectionBtn').addEventListener('click', async () => {
       const v = Number(el('rejectionInput').value);
       if (!Number.isFinite(v) || v < 0) return;
-      const res = await fetch('/api/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ rejectionQty: Math.round(v) }) });
-      const j = await res.json();
-      el('rejectionInput').value = j.rejectionQty;
+      const j = await saveConfig({ rejectionQty: Math.round(v) });
+      if (j) el('rejectionInput').value = j.rejectionQty;
     });
 
     // ---- 24-machine list + entry modal ----
@@ -1275,7 +1273,7 @@
       const machine = el('selectedMachineName').textContent;
       const moldName = el('moldNameInput').value.trim();
       if (!machine || machine === '--' || !moldName) return;
-      await fetch('/api/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ moldName, machine }) });
+      await saveConfig({ moldName, machine });
       el('moldNameInput').value = '';
       closeMachineModal();
     });
@@ -1287,7 +1285,7 @@
       const m = Number(el('bdMinInput').value) || 0;
       if (!machine || machine === '--') return;
       const minutes = h * 60 + m;
-      await fetch('/api/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ bdMachine: machine, bdType, bdMinutes: minutes }) });
+      await saveConfig({ bdMachine: machine, bdType, bdMinutes: minutes });
       el('bdHourInput').value = '';
       el('bdMinInput').value = '';
       closeMachineModal();
@@ -1349,8 +1347,8 @@
       const ok = d.ok !== false;
       const hasData = !!d.data;
       setText('clock', new Date().toLocaleTimeString());
-      el('liveDot').classList.toggle('off', !ok);
-      setText('liveText', ok ? 'LIVE' : 'OFFLINE');
+      el('liveDot').classList.toggle('off', !ok && !STATIC_MODE);
+      setText('liveText', STATIC_MODE ? 'SYNCED' : (ok ? 'LIVE' : 'OFFLINE'));
 
       // KPI row — machine status counts (single machine monitored)
       setText('machineTotal', 1);
@@ -1387,13 +1385,72 @@
       renderMachineWiseTable(d);
     }
 
+    // ---- Static mode (GitHub Pages): load committed state.json + cfg.json ----
+    let STATIC_MODE = false;
+    let lastStaticLoad = 0;
+
+    async function saveConfig(body) {
+      if (STATIC_MODE) {
+        alert('This is a read-only public view. Edits are made on the main dashboard.');
+        return null;
+      }
+      try {
+        const res = await fetch('/api/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        return res.ok ? res.json() : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function showStaticBanner() {
+      if (document.getElementById('staticBanner')) return;
+      const b = document.createElement('div');
+      b.id = 'staticBanner';
+      b.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:9999;background:linear-gradient(90deg,#00695c,#00897a);color:#fff;font:600 12px/1.4 Cambria,Georgia,serif;letter-spacing:.5px;text-align:center;padding:5px 12px;box-shadow:0 2px 8px rgba(0,0,0,.2);';
+      b.textContent = 'PUBLIC VIEW — read-only. Data refreshes automatically from your machine.';
+      document.body.prepend(b);
+    }
+
+    async function loadStaticPayload() {
+      const [state, cfg] = await Promise.all([
+        fetch('state.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null),
+        fetch('cfg.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null),
+      ]);
+      const c = (state && state.last && state.last.computed) ? Object.assign({}, state.last.computed) : {};
+      if (cfg) {
+        if (c.rejectionQty == null) c.rejectionQty = cfg.rejectionQty;
+        if (cfg.idealCycleSec != null) c.idealCycleSec = cfg.idealCycleSec;
+        c.breakdownTime = cfg.breakdownTime;
+        c.moldState = cfg.moldState;
+      }
+      return {
+        ok: true,
+        ts: (state && state.last) ? state.last.ts : new Date().toISOString(),
+        data: (state && state.last) ? state.last.data : null,
+        computed: c,
+        moldNames: (cfg && cfg.moldNames) || {},
+        breakdownRecords: (cfg && cfg.breakdownRecords) || {},
+        history: (state && state.history) || [],
+      };
+    }
+
     async function poll() {
+      if (STATIC_MODE) {
+        if (Date.now() - lastStaticLoad < 60000) return; // refresh static data once a minute
+        lastStaticLoad = Date.now();
+        try { render(await loadStaticPayload()); } catch (e) {}
+        return;
+      }
       try {
         const res = await fetch('/api/data', { cache: 'no-store' });
-        const d = await res.json();
-        render(d);
+        if (!res.ok) throw new Error('api unavailable');
+        render(await res.json());
       } catch (e) {
-        // keep showing LIVE and the last-known values; refresh resumes automatically
+        // No live API (e.g. hosted on GitHub Pages) — fall back to static files.
+        STATIC_MODE = true;
+        showStaticBanner();
+        lastStaticLoad = Date.now();
+        try { render(await loadStaticPayload()); } catch (e2) {}
       }
     }
     poll();
