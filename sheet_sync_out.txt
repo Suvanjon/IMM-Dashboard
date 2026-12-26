@@ -1,2 +1,0 @@
-[sheet-sync 3:54:51 PM] started. Syncing every 30s
-[sheet-sync 3:54:53 PM] LIVE — appended row (shots=514)

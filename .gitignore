@@ -7,6 +7,8 @@ lhr_*.txt
 auth-url.txt
 google-token.json
 live-data.csv
+sheet_sync_*.txt
+browse_out.txt
 .ssh/
 
 # OS files
