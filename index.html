@@ -417,13 +417,11 @@ function renderOeeTrend(dailyOee) {
   const list = dailyOee || [];
   const labels = list.map(x => (x.date || '').slice(5)); // "MM-DD"
   const oee = list.map(x => x.oee != null ? Math.round(x.oee * 100) : null);
-  const avail = list.map(x => x.availability != null ? Math.round(x.availability * 100) : null);
   const ctx = el('oeeTrendChart');
   if (!ctx || typeof Chart === 'undefined') return;
   if (oeeTrendChart) {
     oeeTrendChart.data.labels = labels;
     oeeTrendChart.data.datasets[0].data = oee;
-    oeeTrendChart.data.datasets[1].data = avail;
     oeeTrendChart.update();
     return;
   }
@@ -432,8 +430,7 @@ function renderOeeTrend(dailyOee) {
     data: {
       labels,
       datasets: [
-        { label: 'OEE %', data: oee, backgroundColor: '#007a6b', barPercentage: .6 },
-        { label: 'Availability %', data: avail, backgroundColor: '#34a05a', barPercentage: .6 },
+        { label: 'Overall OEE %', data: oee, backgroundColor: '#007a6b', barPercentage: .5 },
       ],
     },
     options: {
@@ -451,14 +448,12 @@ let prodTrendChart = null;
 function renderProdTrend(dailyOee) {
   const list = dailyOee || [];
   const labels = list.map(x => (x.date || '').slice(5)); // "MM-DD"
-  const pieces = list.map(x => x.pieces != null ? x.pieces : null);
-  const shots = list.map(x => x.shots != null ? x.shots : null);
+  const good = list.map(x => x.good != null ? x.good : null);
   const ctx = el('prodTrendChart');
   if (!ctx || typeof Chart === 'undefined') return;
   if (prodTrendChart) {
     prodTrendChart.data.labels = labels;
-    prodTrendChart.data.datasets[0].data = pieces;
-    prodTrendChart.data.datasets[1].data = shots;
+    prodTrendChart.data.datasets[0].data = good;
     prodTrendChart.update();
     return;
   }
@@ -467,8 +462,7 @@ function renderProdTrend(dailyOee) {
     data: {
       labels,
       datasets: [
-        { label: 'Pieces', data: pieces, backgroundColor: '#007a6b', barPercentage: .6 },
-        { label: 'Shots', data: shots, backgroundColor: '#1fa8c9', barPercentage: .6 },
+        { label: 'Good Pieces', data: good, backgroundColor: '#007a6b', barPercentage: .5 },
       ],
     },
     options: {

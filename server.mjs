@@ -345,6 +345,8 @@ function updateState(sample){
     quality: oeeCalc.quality,
     shots,
     pieces,
+    rejection: rejectionQty,
+    good: pieces != null ? Math.max(0, pieces - rejectionQty) : null,
   };
   const dKeys = Object.keys(state.dailyOee).sort();
   while (dKeys.length > 30) { delete state.dailyOee[dKeys.shift()]; }
