@@ -448,8 +448,8 @@ function renderMachineWiseTable(d) {
     const total = (rec['Load/Unload'] || 0) + (rec['Maintenance'] || 0);
     const mold = moldNames[m] || '';
     const name = mold ? `${m} · ${mold}` : m;
-    // running (green) / stopped (red): connected machine uses live status; others use breakdown time
-    const running = (m === conn) ? !!c.running : (total === 0);
+    // green only for the connected & running machine; all others red
+    const running = (m === conn) && !!c.running;
     const nameColor = running ? 'var(--green)' : 'var(--red)';
     if (m === conn) {
       const ct = c.ctSec == null ? '--' : fmt(c.ctSec);
