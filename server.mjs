@@ -292,7 +292,8 @@ function updateState(sample){
   // rejection: use the connected machine's per-machine rejection qty when set, else global
   const connRej = rejectionByMachine[connectedMachine];
   const effRejection = (connRej != null) ? Number(connRej) : rejectionQty;
-  const oeeCalc = computeOee(state.runMs, state.stopMs, ct, pieces, effRejection, idealCycleSec);
+  // ideal cycle time tracks the live running CT automatically -> performance ~100%
+  const oeeCalc = computeOee(state.runMs, state.stopMs, ct, pieces, effRejection, ct);
   const point = {
     ts: sample.ts,
     t: new Date(now).toLocaleTimeString(),
@@ -314,7 +315,7 @@ function updateState(sample){
       runMs: state.runMs,
       stopMs: state.stopMs,
       rejectionQty: effRejection,
-      idealCycleSec,
+      idealCycleSec: ct,
       breakdownTime,
       moldState,
       availability: oeeCalc.availability,
@@ -463,7 +464,7 @@ const server = http.createServer(async (req, res) => {
           c.breakdownTime = breakdownTime;
           c.moldState = moldState;
           c.pieces = c.shots == null ? null : c.shots * effC;
-          const o = computeOee(c.runMs || 0, c.stopMs || 0, c.ctSec, c.pieces, effRej, idealCycleSec);
+          const o = computeOee(c.runMs || 0, c.stopMs || 0, c.ctSec, c.pieces, effRej, c.ctSec);
           c.availability = o.availability;
           c.performance = o.performance;
           c.quality = o.quality;
