@@ -162,8 +162,16 @@ input:focus{outline:none;border-color:var(--blue)}
         <div class="kpi"><div class="kpi-icon red">⚠</div><div><div class="kpi-label">Downtime</div><div class="kpi-value red" id="downTimeVal">--</div><div class="kpi-target">Today</div></div></div>
       </section>
 
-      <!-- Row: summary + donut + machine status -->
+      <!-- Row: OEE trend + production trend + summary -->
       <section class="row row-3">
+        <div class="panel"><h3>OEE Trend <span>(Day-wise)</span></h3>
+          <div style="height:175px;position:relative"><canvas id="oeeTrendChart"></canvas></div>
+        </div>
+
+        <div class="panel"><h3>Production <span>(Day-wise)</span></h3>
+          <div style="height:175px;position:relative"><canvas id="prodTrendChart"></canvas></div>
+        </div>
+
         <div class="panel" id="summary"><h3>Production Summary <span>(Today)</span></h3>
           <div class="summary-list">
             <div class="summary-item">▤ Total Shot <strong id="prodShots">--</strong></div>
@@ -173,10 +181,6 @@ input:focus{outline:none;border-color:var(--blue)}
             <div class="summary-item">◉ Yield <strong id="prodYield">--</strong></div>
             <div class="summary-item">◆ Cycle Time <strong id="prodCt">--</strong></div>
           </div>
-        </div>
-
-        <div class="panel" style="grid-column:span 2"><h3>OEE Trend <span>(Day-wise)</span></h3>
-          <div style="height:175px;position:relative"><canvas id="oeeTrendChart"></canvas></div>
         </div>
       </section>
 
@@ -474,6 +478,41 @@ function renderOeeTrend(dailyOee) {
   });
 }
 
+let prodTrendChart = null;
+function renderProdTrend(dailyOee) {
+  const list = dailyOee || [];
+  const labels = list.map(x => (x.date || '').slice(5)); // "MM-DD"
+  const pieces = list.map(x => x.pieces != null ? x.pieces : null);
+  const shots = list.map(x => x.shots != null ? x.shots : null);
+  const ctx = el('prodTrendChart');
+  if (!ctx || typeof Chart === 'undefined') return;
+  if (prodTrendChart) {
+    prodTrendChart.data.labels = labels;
+    prodTrendChart.data.datasets[0].data = pieces;
+    prodTrendChart.data.datasets[1].data = shots;
+    prodTrendChart.update();
+    return;
+  }
+  prodTrendChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        { label: 'Pieces', data: pieces, backgroundColor: '#9271ed', barPercentage: .6 },
+        { label: 'Shots', data: shots, backgroundColor: '#39b8e8', barPercentage: .6 },
+      ],
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: true, labels: { color: '#aebfd1', font: { size: 9 }, boxWidth: 8 } } },
+      scales: {
+        x: { ticks: { color: '#8fa5bd', font: { size: 9 } }, grid: { color: '#1a334b' } },
+        y: { ticks: { color: '#8fa5bd', font: { size: 9 } }, grid: { color: '#1a334b' } },
+      },
+    },
+  });
+}
+
 function render(d) {
   const c = d.computed || {};
   const ok = d.ok !== false;
@@ -523,6 +562,7 @@ function render(d) {
 
   // OEE trend (day-wise)
   renderOeeTrend(d.dailyOee);
+  renderProdTrend(d.dailyOee);
 
   // Data entry
   el('moldToggleBtn').textContent = c.moldState || 'LOADED';
