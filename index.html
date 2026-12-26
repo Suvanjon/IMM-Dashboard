@@ -13,7 +13,7 @@
 }
 *{box-sizing:border-box}
 body{margin:0;background:#030d1a;color:var(--text);font:13px/1.45 Inter,Segoe UI,Arial,sans-serif}
-.app{min-height:100vh;display:grid;grid-template-columns:200px 1fr;max-width:1600px;margin:auto;background:var(--bg);border:1px solid #132b43}
+.app{min-height:100vh;display:grid;grid-template-columns:1fr;max-width:1600px;margin:auto;background:var(--bg);border:1px solid #132b43}
 
 /* Sidebar */
 .sidebar{background:#07182b;border-right:1px solid var(--line);padding:18px 12px;display:flex;flex-direction:column;gap:18px}
@@ -128,22 +128,12 @@ input:focus{outline:none;border-color:var(--blue)}
 </head>
 <body>
 <div class="app">
-  <aside class="sidebar">
-    <div class="brand"><img src="logo.jpg" alt="Akij Light Engineering" /></div>
-    <nav>
-      <a class="active" data-target="kpis"><span class="navicon">▦</span>Dashboard</a>
-      <a data-target="summary"><span class="navicon">◉</span>Production</a>
-      <a data-target="machines"><span class="navicon">▤</span>Machine Wise</a>
-      <a data-target="ranking"><span class="navicon">🏆</span>OEE Ranking</a>
-      <a data-target="entry"><span class="navicon">⌨</span>Data Entry</a>
-      <a data-target="trend"><span class="navicon">⌁</span>Trends</a>
-    </nav>
-    <div class="user"><div class="avatar">♟</div><div>Admin<br><span class="online">● Online</span></div></div>
-  </aside>
-
   <main>
     <header class="topbar">
-      <div><strong>Injection Molding Machine Overview - Real Time Production Monitoring</strong></div>
+      <div style="display:flex;align-items:center;gap:14px">
+        <img src="logo.jpg" alt="Akij Light Engineering" style="height:38px;width:auto;border-radius:4px;background:#fff;padding:3px" />
+        <strong>Injection Molding Machine Overview - Real Time Production Monitoring</strong>
+      </div>
       <div class="topright">
         <span>▦ <span id="clock">--:--:--</span></span>
         <span class="live"><i class="live-dot" id="liveDot"></i><span id="liveText">LIVE</span></span>
