@@ -289,7 +289,10 @@ function updateState(sample){
   const connRunCavity = Number(runningCt[connectedMachine]);
   const effCavity = (connRunCavity > 0) ? connRunCavity : cavitySetting;
   const pieces = shots == null ? null : shots * effCavity;
-  const oeeCalc = computeOee(state.runMs, state.stopMs, ct, pieces, rejectionQty, idealCycleSec);
+  // rejection: use the connected machine's per-machine rejection qty when set, else global
+  const connRej = rejectionByMachine[connectedMachine];
+  const effRejection = (connRej != null) ? Number(connRej) : rejectionQty;
+  const oeeCalc = computeOee(state.runMs, state.stopMs, ct, pieces, effRejection, idealCycleSec);
   const point = {
     ts: sample.ts,
     t: new Date(now).toLocaleTimeString(),
@@ -310,7 +313,7 @@ function updateState(sample){
       running,
       runMs: state.runMs,
       stopMs: state.stopMs,
-      rejectionQty,
+      rejectionQty: effRejection,
       idealCycleSec,
       breakdownTime,
       moldState,
@@ -452,13 +455,15 @@ const server = http.createServer(async (req, res) => {
         if (state.last?.computed) {
           const c = state.last.computed;
           const effC = (Number(runningCt[connectedMachine]) > 0) ? Number(runningCt[connectedMachine]) : cavitySetting;
+          const connRej = rejectionByMachine[connectedMachine];
+          const effRej = (connRej != null) ? Number(connRej) : rejectionQty;
           c.cavity = effC;
-          c.rejectionQty = rejectionQty;
+          c.rejectionQty = effRej;
           c.idealCycleSec = idealCycleSec;
           c.breakdownTime = breakdownTime;
           c.moldState = moldState;
           c.pieces = c.shots == null ? null : c.shots * effC;
-          const o = computeOee(c.runMs || 0, c.stopMs || 0, c.ctSec, c.pieces, rejectionQty, idealCycleSec);
+          const o = computeOee(c.runMs || 0, c.stopMs || 0, c.ctSec, c.pieces, effRej, idealCycleSec);
           c.availability = o.availability;
           c.performance = o.performance;
           c.quality = o.quality;
