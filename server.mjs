@@ -1,11 +1,13 @@
 import http from "http";
 import fs from "fs";
 import path from "path";
+import net from "net";
+import os from "os";
 import { fileURLToPath } from "url";
 import { OPCUAClient, AttributeIds } from "node-opcua";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const endpoint = process.env.OPCUA_ENDPOINT || "opc.tcp://192.168.1.8:4840";
+let endpoint = process.env.OPCUA_ENDPOINT || "opc.tcp://192.168.1.8:4840";
 // HMI setting "ProdCnt/Mold" (cavities). The OPC UA tag "Mold Cavity Num" reads 1 on this controller,
 // so the dashboard uses this configurable value (default 2) for cavity/pieces calculations.
 let cavitySetting = Number(process.env.CAVITY || 2);
@@ -328,6 +330,42 @@ function updateState(sample){
   persistState();
 }
 
+// --- OPC UA auto-discovery (find the machine on the local network) ---
+function localSubnets() {
+  const ifaces = os.networkInterfaces();
+  const subs = new Set();
+  for (const name of Object.keys(ifaces)) {
+    for (const i of ifaces[name] || []) {
+      if (i.family === "IPv4" && !i.internal && !i.address.startsWith("169.254.")) {
+        const p = i.address.split(".");
+        subs.add(`${p[0]}.${p[1]}.${p[2]}`);
+      }
+    }
+  }
+  return [...subs];
+}
+
+function tcpTest(ip, port, ms) {
+  return new Promise((res) => {
+    const s = new net.Socket();
+    s.setTimeout(ms);
+    s.once("connect", () => { s.destroy(); res(true); });
+    s.once("timeout", () => { s.destroy(); res(false); });
+    s.once("error", () => { s.destroy(); res(false); });
+    s.connect(port, ip);
+  });
+}
+
+async function discoverOpcUa() {
+  for (const sub of localSubnets()) {
+    for (let i = 1; i <= 254; i++) {
+      const ip = `${sub}.${i}`;
+      if (await tcpTest(ip, 4840, 60)) return ip;
+    }
+  }
+  return null;
+}
+
 async function pollLoop(){
   while(true){
     const sample = await readData();
@@ -495,4 +533,16 @@ server.listen(port, "127.0.0.1", () => {
   console.log(`OPC UA endpoint: ${endpoint}`);
   loadPersistedState();
   pollLoop().catch(err => console.error(err));
+
+  // periodic auto-discovery: when offline, scan the local network for the machine's OPC UA server
+  setInterval(async () => {
+    if (state.lastSuccessAt != null && (Date.now() - state.lastSuccessAt) < 30000) return; // recently online, skip
+    try {
+      const host = await discoverOpcUa();
+      if (host && `opc.tcp://${host}:4840` !== endpoint) {
+        console.log(`Auto-discovered OPC UA server at ${host}; switching endpoint`);
+        endpoint = `opc.tcp://${host}:4840`;
+      }
+    } catch {}
+  }, 30000);
 });
