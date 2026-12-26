@@ -4,7 +4,9 @@ A real-time **Injection Molding Machine IoT Dashboard** for monitoring live prod
 
 ## 🌐 Public dashboard (view-only, anyone can open)
 
-**https://Suvanjon.github.io/IMM-Dashboard/**
+**Short link (best to share):** https://is.gd/immdashboard
+
+**Full link:** https://Suvanjon.github.io/IMM-Dashboard/
 
 This is a permanent, read-only copy of the dashboard hosted on GitHub Pages. It shows the latest data pushed from the machine (auto-refreshes ~every 5 minutes). The live, editable dashboard runs locally at `http://127.0.0.1:8788/`.
 
