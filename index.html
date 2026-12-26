@@ -175,26 +175,8 @@ input:focus{outline:none;border-color:var(--blue)}
           </div>
         </div>
 
-        <div class="panel"><h3>OEE Breakdown</h3>
-          <div class="donut-wrap">
-            <div class="donut" id="oeeDonut"><div><strong id="oeeDonutVal">--%</strong><small>OEE</small></div></div>
-            <div class="key">
-              <span><i class="dot" style="background:var(--green)"></i>Availability <b id="oeeAvail" style="color:#fff">--</b></span>
-              <span><i class="dot" style="background:var(--yellow)"></i>Performance <b id="oeePerf" style="color:#fff">--</b></span>
-              <span><i class="dot" style="background:var(--purple)"></i>Quality <b id="oeeQuality" style="color:#fff">--</b></span>
-            </div>
-          </div>
-        </div>
-
-        <div class="panel"><h3>Live Machine <span>(Connected)</span></h3>
-          <div class="status-hero">
-            <div class="status-badge" id="machineStatusPill">--</div>
-            <div class="status-meta">
-              <span>Run <b style="color:var(--green)" id="sumRun">--</b></span>
-              <span>Stop <b style="color:var(--red)" id="sumStop">--</b></span>
-            </div>
-            <div class="status-meta"><span>Cavity <b id="cavityVal" style="color:#fff">--</b></span><span>Mold <b id="moldStateVal" style="color:#fff">--</b></span></div>
-          </div>
+        <div class="panel" style="grid-column:span 2"><h3>OEE Trend <span>(Day-wise)</span></h3>
+          <div style="height:175px;position:relative"><canvas id="oeeTrendChart"></canvas></div>
         </div>
       </section>
 
@@ -457,6 +439,41 @@ function renderTrend(history) {
   });
 }
 
+let oeeTrendChart = null;
+function renderOeeTrend(dailyOee) {
+  const list = dailyOee || [];
+  const labels = list.map(x => (x.date || '').slice(5)); // "MM-DD"
+  const oee = list.map(x => x.oee != null ? Math.round(x.oee * 100) : null);
+  const avail = list.map(x => x.availability != null ? Math.round(x.availability * 100) : null);
+  const ctx = el('oeeTrendChart');
+  if (!ctx || typeof Chart === 'undefined') return;
+  if (oeeTrendChart) {
+    oeeTrendChart.data.labels = labels;
+    oeeTrendChart.data.datasets[0].data = oee;
+    oeeTrendChart.data.datasets[1].data = avail;
+    oeeTrendChart.update();
+    return;
+  }
+  oeeTrendChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        { label: 'OEE %', data: oee, backgroundColor: '#2789f5', barPercentage: .6 },
+        { label: 'Availability %', data: avail, backgroundColor: '#57c85b', barPercentage: .6 },
+      ],
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: true, labels: { color: '#aebfd1', font: { size: 9 }, boxWidth: 8 } } },
+      scales: {
+        x: { ticks: { color: '#8fa5bd', font: { size: 9 } }, grid: { color: '#1a334b' } },
+        y: { ticks: { color: '#8fa5bd', font: { size: 9 } }, grid: { color: '#1a334b' }, min: 0, max: 100 },
+      },
+    },
+  });
+}
+
 function render(d) {
   const c = d.computed || {};
   const ok = d.ok !== false;
@@ -504,23 +521,8 @@ function render(d) {
   setText('prodYield', qualp == null ? '--' : qualp + '%');
   setText('prodCt', c.ctSec == null ? '--' : fmt(c.ctSec) + 's');
 
-  // OEE donut
-  const a = availp || 0, p = perfp || 0, q = qualp || 0;
-  const donut = el('oeeDonut');
-  donut.style.background = `conic-gradient(var(--green) 0 ${a}%, var(--yellow) ${a}% ${a + p}%, var(--purple) ${a + p}% ${a + p + q}%, #203951 ${a + p + q}% 100%)`;
-  setHTML('oeeDonutVal', (oeep == null ? '--' : oeep) + '<small>%</small>');
-  setText('oeeAvail', availp == null ? '--' : availp + '%');
-  setText('oeePerf', perfp == null ? '--' : perfp + '%');
-  setText('oeeQuality', qualp == null ? '--' : qualp + '%');
-
-  // Machine status
-  const pill = el('machineStatusPill');
-  pill.textContent = hasData ? (c.running ? 'RUNNING' : 'STOPPED') : 'NO DATA';
-  pill.classList.toggle('stop', hasData && !c.running);
-  setText('sumRun', hms(c.runMs));
-  setText('sumStop', hms(c.stopMs));
-  setText('cavityVal', c.cavity == null ? '--' : c.cavity);
-  setText('moldStateVal', c.moldState || '--');
+  // OEE trend (day-wise)
+  renderOeeTrend(d.dailyOee);
 
   // Data entry
   el('moldToggleBtn').textContent = c.moldState || 'LOADED';
@@ -568,6 +570,7 @@ async function loadStaticPayload() {
     moldNames: (cfg && cfg.moldNames) || {},
     breakdownRecords: (cfg && cfg.breakdownRecords) || {},
     history: (state && state.history) || [],
+    dailyOee: (state && state.dailyOee) ? Object.keys(state.dailyOee).sort().map(k => state.dailyOee[k]) : [],
   };
 }
 

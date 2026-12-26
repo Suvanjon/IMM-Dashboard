@@ -108,6 +108,7 @@ const state = {
   lastError: null,
   history: [], // {ts, ct, shots, alarm, running}
   hourly: {},  // key "YYYY-MM-DD HH:00" -> {label, shots, startShots, lastShots, produced, pieces}
+  dailyOee: {}, // key "YYYY-MM-DD" -> {date, oee, availability, performance, quality, shots, pieces}
   runMs: 0,
   stopMs: 0,
   shiftStartTs: null,
@@ -132,6 +133,7 @@ function persistState() {
       last: state.last,
       history: state.history.slice(-300),
       hourly: state.hourly,
+      dailyOee: state.dailyOee,
       runMs: state.runMs,
       stopMs: state.stopMs,
       shiftStartTs: state.shiftStartTs,
@@ -150,6 +152,7 @@ function loadPersistedState() {
       state.last = snap.last;
       state.history = Array.isArray(snap.history) ? snap.history : [];
       state.hourly = snap.hourly && typeof snap.hourly === "object" ? snap.hourly : {};
+      state.dailyOee = snap.dailyOee && typeof snap.dailyOee === "object" ? snap.dailyOee : {};
       if (Number.isFinite(Number(snap.runMs))) state.runMs = Number(snap.runMs);
       if (Number.isFinite(Number(snap.stopMs))) state.stopMs = Number(snap.stopMs);
       if (Number.isFinite(Number(snap.shiftStartTs))) state.shiftStartTs = Number(snap.shiftStartTs);
@@ -331,6 +334,21 @@ function updateState(sample){
   const keys = Object.keys(state.hourly).sort();
   while (keys.length > 24) { delete state.hourly[keys.shift()]; }
 
+  // day-wise OEE snapshot (Bangladesh timezone date)
+  const dayDate = new Date(now + SHIFT_TZ_OFFSET_MIN * 60000);
+  const dk = `${dayDate.getUTCFullYear()}-${String(dayDate.getUTCMonth() + 1).padStart(2, '0')}-${String(dayDate.getUTCDate()).padStart(2, '0')}`;
+  state.dailyOee[dk] = {
+    date: dk,
+    oee: oeeCalc.oee,
+    availability: oeeCalc.availability,
+    performance: oeeCalc.performance,
+    quality: oeeCalc.quality,
+    shots,
+    pieces,
+  };
+  const dKeys = Object.keys(state.dailyOee).sort();
+  while (dKeys.length > 30) { delete state.dailyOee[dKeys.shift()]; }
+
   persistState();
 }
 
@@ -452,6 +470,7 @@ const server = http.createServer(async (req, res) => {
       breakdownRecords,
       history: showLast ? state.history.slice(-300) : [],
       hourly: Object.keys(state.hourly).sort().map(k => ({ hour: k.slice(11,16), full: k, produced: state.hourly[k].produced, pieces: state.hourly[k].pieces, lastShots: state.hourly[k].lastShots })),
+      dailyOee: Object.keys(state.dailyOee).sort().map(k => state.dailyOee[k]),
     };
     res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
     res.end(JSON.stringify(payload));
