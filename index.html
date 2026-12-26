@@ -169,8 +169,6 @@ input:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px rgba(0,12
             <div class="summary-item">▤ Total Pieces <strong id="prodPieces">--</strong></div>
             <div class="summary-item">◉ Good Pieces <strong class="green" id="prodGood">--</strong></div>
             <div class="summary-item">⚠ Reject Pieces <strong class="red" id="prodReject">--</strong></div>
-            <div class="summary-item">◉ Yield <strong id="prodYield">--</strong></div>
-            <div class="summary-item">◆ Cycle Time <strong id="prodCt">--</strong></div>
           </div>
         </div>
       </section>
@@ -562,8 +560,6 @@ function render(d) {
   setText('prodPieces', pieces == null ? '--' : int(pieces));
   setText('prodGood', good == null ? '--' : int(good));
   setText('prodReject', reject == null ? '--' : int(reject));
-  setText('prodYield', qualp == null ? '--' : qualp + '%');
-  setText('prodCt', c.ctSec == null ? '--' : fmt(c.ctSec) + 's');
 
   // OEE trend (day-wise)
   renderOeeTrend(d.dailyOee);
