@@ -131,13 +131,16 @@ function buildSnapshot(d) {
 function buildMachines(d) {
   const bd = d.breakdownRecords || {};
   const mold = d.moldNames || {};
+  const actC = d.actualCt || {};
+  const runC = d.runningCt || {};
+  const rej = d.rejectionByMachine || {};
   return [
-    ["MACHINE NAME", "MOLD NAME", "LOAD/UNLOAD (MIN)", "MAINTENANCE (MIN)", "TOTAL BREAKDOWN (MIN)"],
+    ["MACHINE NAME", "MOLD NAME", "ACTUAL CAVITY", "RUNNING CAVITY", "REJECTION", "LOAD/UNLOAD (MIN)", "MAINTENANCE (MIN)", "TOTAL BREAKDOWN (MIN)"],
     ...MACHINES.map((m) => {
       const rec = bd[m] || {};
       const lu = rec["Load/Unload"] || 0;
       const mt = rec["Maintenance"] || 0;
-      return [m, mold[m] || "", lu, mt, lu + mt];
+      return [m, mold[m] || "", actC[m] != null ? actC[m] : "", runC[m] != null ? runC[m] : "", rej[m] != null ? rej[m] : "", lu, mt, lu + mt];
     }),
   ];
 }
