@@ -402,30 +402,28 @@ async function getSheetAccessToken() {
   } catch { return null; }
 }
 
-let dataEntryCount = 0;
 async function pollDataEntry() {
   const token = await getSheetAccessToken();
   if (!token) return;
   try {
-    const r = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}/values/DataEntry!A:H`, { headers: { Authorization: "Bearer " + token } });
+    const r = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}/values/DataEntry!A2:G25`, { headers: { Authorization: "Bearer " + token } });
     if (!r.ok) return;
     const j = await r.json();
     const rows = j.values || [];
-    if (rows.length <= dataEntryCount) return;
     let changed = false;
-    for (let i = dataEntryCount; i < rows.length; i++) {
-      const row = rows[i] || [];
-      const machine = row[1] || "";
-      if (!machine || machine === "Machine") continue; // skip empty + header row
-      const moldName = row[2] || "";
-      const actCt = row[3], runCt = row[4], rejection = row[5], bdType = row[6] || "", bdMinutes = row[7];
-      if (moldName) { moldNames[machine] = moldName; changed = true; }
-      if (actCt != null && actCt !== "" && Number.isFinite(Number(actCt))) { actualCt[machine] = Number(actCt); changed = true; }
-      if (runCt != null && runCt !== "" && Number.isFinite(Number(runCt))) { runningCt[machine] = Number(runCt); changed = true; }
-      if (rejection != null && rejection !== "" && Number.isFinite(Number(rejection))) { rejectionByMachine[machine] = Number(rejection); changed = true; }
-      if (bdType && bdMinutes != null && bdMinutes !== "" && Number.isFinite(Number(bdMinutes))) { if (!breakdownRecords[machine]) breakdownRecords[machine] = {}; breakdownRecords[machine][bdType] = Number(bdMinutes); changed = true; }
+    for (const row of rows) {
+      const machine = (row[0] || "").trim();
+      if (!machine) continue;
+      const moldName = (row[1] || "").trim();
+      const actCt = row[2], runCt = row[3], rejection = row[4], lu = row[5], mt = row[6];
+      if (moldName && moldNames[machine] !== moldName) { moldNames[machine] = moldName; changed = true; }
+      if (actCt !== "" && actCt != null && Number.isFinite(Number(actCt)) && actualCt[machine] !== Number(actCt)) { actualCt[machine] = Number(actCt); changed = true; }
+      if (runCt !== "" && runCt != null && Number.isFinite(Number(runCt)) && runningCt[machine] !== Number(runCt)) { runningCt[machine] = Number(runCt); changed = true; }
+      if (rejection !== "" && rejection != null && Number.isFinite(Number(rejection)) && rejectionByMachine[machine] !== Number(rejection)) { rejectionByMachine[machine] = Number(rejection); changed = true; }
+      if (!breakdownRecords[machine]) breakdownRecords[machine] = {};
+      if (lu !== "" && lu != null && Number.isFinite(Number(lu)) && breakdownRecords[machine]["Load/Unload"] !== Number(lu)) { breakdownRecords[machine]["Load/Unload"] = Number(lu); changed = true; }
+      if (mt !== "" && mt != null && Number.isFinite(Number(mt)) && breakdownRecords[machine]["Maintenance"] !== Number(mt)) { breakdownRecords[machine]["Maintenance"] = Number(mt); changed = true; }
     }
-    dataEntryCount = rows.length;
     if (changed) {
       try { fs.writeFileSync(path.join(__dirname, "cfg.json"), JSON.stringify({ cavity: cavitySetting, rejectionQty, idealCycleSec, breakdownTime, moldState, moldNames, breakdownRecords, actualCt, runningCt, rejectionByMachine, connectedMachine })); } catch {}
       if (state.last?.computed) {
@@ -442,7 +440,7 @@ async function pollDataEntry() {
         c.quality = o.quality;
         c.oee = o.oee;
       }
-      console.log("Applied data entry from public dashboard");
+      console.log("Applied data entry from Google Sheet");
     }
   } catch {}
 }
