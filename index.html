@@ -51,7 +51,7 @@ main{min-width:0;display:flex;flex-direction:column}
 
 .row{display:grid;gap:11px}
 .row-3{grid-template-columns:1.25fr 1.25fr .7fr}
-.row-2{grid-template-columns:1.5fr 1fr}
+.row-2{grid-template-columns:1fr 1.5fr}
 .row-1{grid-template-columns:1fr}
 .panel{padding:14px}
 .panel h3{margin:0 0 12px;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:var(--teal-dark);display:flex;align-items:center;gap:8px}
@@ -175,17 +175,8 @@ input:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px rgba(0,12
         </div>
       </section>
 
-      <!-- Row: machine table + ranking -->
+      <!-- Row: ranking + machine table -->
       <section class="row row-2">
-        <div class="panel" id="machines"><h3>Machine Wise <span>(24 Machines)</span></h3>
-          <div class="table-scroll">
-            <table>
-              <thead><tr><th>Machine Name</th><th>CT</th><th>Total Shot</th><th>Total Pieces</th><th>Run Time</th><th>Stop Time</th><th>OEE</th><th>Efficiency</th></tr></thead>
-              <tbody id="machineWiseBody"></tbody>
-            </table>
-          </div>
-        </div>
-
         <div class="panel" id="ranking"><h3>Top 5 OEE Ranking <span>(by breakdown time)</span></h3>
           <div style="font-size:9px;color:var(--muted);margin-bottom:8px">🏆 BEST OEE</div>
           <div class="rank-list" id="bestOeeList"></div>
@@ -193,6 +184,15 @@ input:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px rgba(0,12
           <div class="rank-list" id="worstOeeList"></div>
           <div style="font-size:9px;color:var(--muted);margin:12px 0 8px">🛑 STOPPED MACHINES</div>
           <div class="rank-list" id="stoppedList"></div>
+        </div>
+
+        <div class="panel" id="machines"><h3>Machine Wise <span>(24 Machines)</span></h3>
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th>Machine Name</th><th>CT</th><th>Total Shot</th><th>Total Pieces</th><th>Run Time</th><th>Stop Time</th><th>OEE</th><th>Efficiency</th></tr></thead>
+              <tbody id="machineWiseBody"></tbody>
+            </table>
+          </div>
         </div>
       </section>
 
