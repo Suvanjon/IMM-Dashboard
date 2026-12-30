@@ -25,6 +25,10 @@ const LOG_HEADER = [
   "Performance (%)","Quality (%)","T1","T2","T3","T4","T5","T6","T7","Mold State",
 ];
 
+// Row in each machine's tab where the live-log header + rows live (below the snapshot).
+const LOG_HEADER_ROW = 26;
+const LOG_HEADER_RANGE = `A${LOG_HEADER_ROW}:V${LOG_HEADER_ROW}`;
+
 let accessToken = null;
 let accessExpiry = 0;
 
@@ -68,11 +72,16 @@ async function sheetsReq(method, urlPath, body) {
 }
 
 function updateValues(range, values) {
-  return sheetsReq("PUT", `spreadsheets/${SHEET_ID}/values/${encodeURIComponent(range)}?valueInputOption=USER_ENTERED`, { values });
+  return sheetsReq("PUT", `spreadsheets/${SHEET_ID}/values/${encRange(range)}?valueInputOption=USER_ENTERED`, { values });
 }
 
 function appendValues(range, values) {
-  return sheetsReq("POST", `spreadsheets/${SHEET_ID}/values/${encodeURIComponent(range)}:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS`, { values });
+  return sheetsReq("POST", `spreadsheets/${SHEET_ID}/values/${encRange(range)}:append?valueInputOption=USER_ENTERED&insertDataOption=OVERWRITE`, { values });
+}
+
+// Encode a range for the URL path but keep '!' (sheet separator) and ':' (range separator) literal.
+function encRange(r) {
+  return encodeURIComponent(r).replace(/%3A/g, ":");
 }
 
 async function ensureLiveLogSheet() {
@@ -86,7 +95,7 @@ async function ensureLiveLogSheet() {
   }
   // Write header if A1 is empty
   try {
-    const r = await sheetsReq("GET", `spreadsheets/${SHEET_ID}/values/${encodeURIComponent("Live Log!A1:A1")}`);
+    const r = await sheetsReq("GET", `spreadsheets/${SHEET_ID}/values/${encRange("Live Log!A1:A1")}`);
     const rows = r.values || [];
     if (rows.length === 0) {
       await updateValues("Live Log!A1", [LOG_HEADER]);
@@ -104,6 +113,16 @@ async function ensureMachineSheet(name) {
     await sheetsReq("POST", `spreadsheets/${SHEET_ID}:batchUpdate`, {
       requests: [{ addSheet: { properties: { title: name } } }],
     });
+  }
+  // Ensure the live-log header is present at the log row (A26).
+  try {
+    const r = await sheetsReq("GET", `spreadsheets/${SHEET_ID}/values/${encRange(`${name}!${LOG_HEADER_RANGE}`)}`);
+    const rows = r.values || [];
+    if (rows.length === 0) {
+      await updateValues(`${name}!${LOG_HEADER_RANGE}`, [LOG_HEADER]);
+    }
+  } catch {
+    await updateValues(`${name}!${LOG_HEADER_RANGE}`, [LOG_HEADER]);
   }
 }
 
@@ -198,13 +217,13 @@ async function sync() {
     // 2) Update the machines overview table (mold names + breakdown).
     await updateValues("Machines!A1", buildMachines(d));
 
-    // 3) Append to Live Log for each live machine with a new shot reading.
+    // 3) Append each live machine's log row to its OWN tab (below the snapshot).
     for (const m of list) {
       if (m.ok && m.computed && m.computed.shots != null) {
         if (lastShots[m.id] !== m.computed.shots) {
           lastShots[m.id] = m.computed.shots;
-          await appendValues("Live Log!A1", [buildLogRow(m)]);
-          log(`LIVE ${m.id} — appended row (shots=${m.computed.shots})`);
+          await appendValues(`${m.id}!${LOG_HEADER_RANGE}`, [buildLogRow(m)]);
+          log(`LIVE ${m.id} — appended log row (shots=${m.computed.shots})`);
         }
       }
     }
