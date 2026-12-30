@@ -799,16 +799,29 @@ function exitFullscreen() {
   if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
   else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
 }
+// Scale the whole dashboard down so it fits the screen with no scrolling.
+function fitToScreen() {
+  const app = document.querySelector('.app');
+  if (!app) return;
+  app.style.zoom = '';
+  const h = app.scrollHeight;
+  const vh = window.innerHeight;
+  if (h > vh && vh > 0) app.style.zoom = (vh / h).toFixed(4);
+}
 function startSlideshow() {
   slideshowActive = true;
   updateSlideshowBtn();
   enterFullscreen();
-  // Always show from the top — no auto-scroll / animated jumps.
   window.scrollTo(0, 0);
+  // Wait for fullscreen to resize the viewport, then fit content.
+  setTimeout(fitToScreen, 150);
+  setTimeout(fitToScreen, 600);
 }
 function stopSlideshow() {
   slideshowActive = false;
   updateSlideshowBtn();
+  const app = document.querySelector('.app');
+  if (app) app.style.zoom = '';
   if (isFullscreen()) exitFullscreen();
 }
 el('slideshowBtn').addEventListener('click', () => {
@@ -816,10 +829,13 @@ el('slideshowBtn').addEventListener('click', () => {
 });
 document.addEventListener('fullscreenchange', () => {
   if (!isFullscreen() && slideshowActive) stopSlideshow();
+  else if (isFullscreen() && slideshowActive) fitToScreen();
 });
 document.addEventListener('webkitfullscreenchange', () => {
   if (!isFullscreen() && slideshowActive) stopSlideshow();
+  else if (isFullscreen() && slideshowActive) fitToScreen();
 });
+window.addEventListener('resize', () => { if (slideshowActive) fitToScreen(); });
 
 </script>
 </body>

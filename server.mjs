@@ -142,6 +142,16 @@ function getShiftStart(date) {
   return start;
 }
 
+// "Day" label in production terms: the shift day (8 AM → next day 8 AM).
+// Returns the Bangladesh date string of the shift that `date` belongs to.
+function shiftDateKey(date) {
+  const offMs = SHIFT_TZ_OFFSET_MIN * 60000;
+  const shifted = new Date(date + offMs);
+  let day = Date.UTC(shifted.getUTCFullYear(), shifted.getUTCMonth(), shifted.getUTCDate());
+  if (shifted.getUTCHours() < SHIFT_HOUR) day -= 24 * 3600 * 1000;
+  return new Date(day).toISOString().slice(0, 10);
+}
+
 async function readData(ip) {
   const ep = `opc.tcp://${ip}:4840`;
   const client = OPCUAClient.create({
@@ -430,7 +440,7 @@ function saveCfg() {
 }
 
 // --- HTTP server ---
-// --- Day-wise OEE / production aggregation from live-data.csv (Bangladesh UTC+6) ---
+// --- Day-wise OEE / production aggregation from live-data.csv (production day: 8 AM → next day 8 AM, Bangladesh) ---
 let dailyOeeCache = { at: 0, data: [] };
 
 function computeDailyOee() {
@@ -454,7 +464,7 @@ function computeDailyOee() {
       const oeePct = hasMachine ? p[10] : p[9];
       const d = new Date(ts);
       if (isNaN(d.getTime())) continue;
-      const date = new Date(d.getTime() + 6 * 3600 * 1000).toISOString().slice(0, 10); // UTC+6
+      const date = shiftDateKey(d.getTime()); // production day: 8 AM → next day 8 AM (Bangladesh)
       let day = byDay.get(date);
       if (!day) { day = { oeeSum: 0, oeeN: 0, pieces: new Map() }; byDay.set(date, day); }
       if (running === "1" && oeePct !== "" && isFinite(Number(oeePct))) {
