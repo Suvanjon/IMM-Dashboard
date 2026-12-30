@@ -45,8 +45,10 @@ if (!machineList.length) machineList = DEFAULT_MACHINES;
 
 // --- Settings ---
 const POLL_INTERVAL_MS = Number(process.env.POLL_INTERVAL_MS || 100);
-const CONNECT_TIMEOUT_MS = Number(process.env.CONNECT_TIMEOUT_MS || 2000);
-const OFFLINE_AFTER_MS = Number(process.env.OFFLINE_AFTER_MS || 12000);
+const CONNECT_TIMEOUT_MS = Number(process.env.CONNECT_TIMEOUT_MS || 15000);
+const OFFLINE_AFTER_MS = Number(process.env.OFFLINE_AFTER_MS || 30000);
+const READ_INTERVAL_MS = Number(process.env.READ_INTERVAL_MS || 1000);
+const RECONNECT_INTERVAL_MS = Number(process.env.RECONNECT_INTERVAL_MS || 3000);
 const STATE_FILE = path.join(__dirname, "state.json");
 const LIVE_DATA_LOG = path.join(__dirname, "live-data.csv");
 
@@ -163,6 +165,67 @@ async function readData(ip) {
   }
 }
 
+// Persistent per-machine monitor: connect once, then read repeatedly.
+const monitoredIds = new Set();
+
+async function runMachineMonitor(m) {
+  const ms = machineStates[m.id];
+  const ep = `opc.tcp://${m.ip}:4840`;
+  let client = null;
+  let session = null;
+
+  const teardown = async () => {
+    try { if (session) await session.close(); } catch {}
+    try { if (client) await client.disconnect(); } catch {}
+    session = null; client = null;
+  };
+
+  while (true) {
+    if (!session) {
+      try {
+        client = OPCUAClient.create({
+          endpointMustExist: false,
+          connectionStrategy: { maxRetry: 0 },
+          requestedSessionTimeout: 120000,
+        });
+        await withTimeout(client.connect(ep), CONNECT_TIMEOUT_MS, "connect timeout");
+        session = await client.createSession();
+        ms.lastError = null;
+        ms.lastSuccessAt = Date.now();
+      } catch (e) {
+        ms.lastError = e.message;
+        await teardown();
+        await new Promise(r => setTimeout(r, RECONNECT_INTERVAL_MS));
+        continue;
+      }
+    }
+    try {
+      const toRead = nodes.map(([, nodeId]) => ({ nodeId, attributeId: AttributeIds.Value }));
+      const results = await withTimeout(session.read(toRead), 5000, "read timeout");
+      const out = {};
+      results.forEach((r, i) => { out[nodes[i][0]] = r.value?.value ?? null; });
+      const sample = { ok: true, ts: new Date().toISOString(), endpoint: ep, data: out };
+      ms.lastError = null;
+      ms.lastSuccessAt = Date.now();
+      updateState(sample, ms, m.id);
+      if (ms.last?.computed) logLiveData(m.id, ms.last.computed);
+    } catch (e) {
+      ms.lastError = e.message;
+      await teardown();
+    }
+    await new Promise(r => setTimeout(r, READ_INTERVAL_MS));
+  }
+}
+
+function startMonitors() {
+  for (const m of machineList) {
+    if (!machineStates[m.id]) machineStates[m.id] = makeMachineState();
+    if (monitoredIds.has(m.id)) continue;
+    monitoredIds.add(m.id);
+    runMachineMonitor(m).catch(err => console.error(`${m.id}:`, err));
+  }
+}
+
 function updateState(sample, ms, machineId) {
   const now = Date.now();
   const d = sample.data;
@@ -256,22 +319,7 @@ function logLiveData(machineId, c) {
 }
 
 async function pollLoop() {
-  while (true) {
-    await Promise.all(machineList.map(async (m) => {
-      let ms = machineStates[m.id];
-      if (!ms) ms = machineStates[m.id] = makeMachineState();
-      const sample = await readData(m.ip);
-      if (sample.ok) {
-        ms.lastError = null;
-        ms.lastSuccessAt = Date.now();
-        updateState(sample, ms, m.id);
-        if (ms.last?.computed) logLiveData(m.id, ms.last.computed);
-      } else {
-        ms.lastError = sample.error;
-      }
-    }));
-    await new Promise(r => setTimeout(r, POLL_INTERVAL_MS));
-  }
+  startMonitors();
 }
 
 // --- Google Sheet data-entry poll ---
@@ -346,6 +394,7 @@ const server = http.createServer(async (req, res) => {
       if (typeof j.bdMachine === "string" && j.bdMachine && (j.bdType === "Load/Unload" || j.bdType === "Maintenance") && Number.isFinite(Number(j.bdMinutes))) { if (!breakdownRecords[j.bdMachine]) breakdownRecords[j.bdMachine] = {}; breakdownRecords[j.bdMachine][j.bdType] = Number(j.bdMinutes); changed = true; }
       if (Array.isArray(j.machines) && j.machines.length) { machineList = j.machines; changed = true; }
       if (changed) saveCfg();
+      if (Array.isArray(j.machines) && j.machines.length) startMonitors();
     } catch {}
     res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
     res.end(JSON.stringify({ cavity: cavitySetting, rejectionQty, idealCycleSec, breakdownTime, moldState, moldNames, breakdownRecords, actualCt, runningCt, rejectionByMachine, machines: machineList }));
