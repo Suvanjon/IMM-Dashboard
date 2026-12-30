@@ -51,7 +51,23 @@ main{min-width:0;display:flex;flex-direction:column}
 
 .row{display:grid;gap:11px}
 .row-3{grid-template-columns:.7fr 1.25fr 1.25fr}
+/* Line 2: narrower height (3 cards) */
+.row-3{align-items:stretch}
+.row-3 .panel{padding:10px 12px;height:172px;overflow:hidden}
+.row-3 .panel h3{margin:0 0 8px}
+.row-3 .summary-list{gap:8px;font-size:11px}
 .row-2{grid-template-columns:2.5fr 1fr}
+/* Line 3: narrower height (2 cards) */
+.row-2{align-items:stretch}
+.row-2 .panel{padding:10px 12px;height:356px;display:flex;flex-direction:column;overflow:hidden}
+.row-2 .panel h3{margin:0 0 8px}
+.row-2 .table-scroll{flex:1;overflow:auto}
+.row-2 th{padding:5px 6px;white-space:nowrap}
+.row-2 td{padding:3px 6px;white-space:nowrap}
+.row-2 .rank-body{flex:1;overflow:auto}
+.row-2 .rank-list{gap:4px}
+.row-2 .rank-item{padding:4px 8px;font-size:10px}
+.row-2 .rank-idx{width:16px;height:16px;flex:0 0 16px;font-size:8px}
 .row-1{grid-template-columns:1fr}
 .panel{padding:14px}
 .panel h3{margin:0 0 12px;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:var(--teal-dark);display:flex;align-items:center;gap:8px}
@@ -120,7 +136,7 @@ input:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px rgba(0,12
 .machine-item:hover{background:var(--teal);color:#fff}
 .mold-entry-title{font-size:13px;font-weight:700;color:var(--text);margin-bottom:12px}
 
-@media(max-width:1100px){.kpis{grid-template-columns:repeat(4,1fr)}.row-3{grid-template-columns:1fr 1fr}.row-3 .panel:last-child{grid-column:span 2}.row-2{grid-template-columns:1fr}.entry-grid{grid-template-columns:1fr}}
+@media(max-width:1100px){.kpis{grid-template-columns:repeat(4,1fr)}.row-3{grid-template-columns:1fr 1fr}.row-3 .panel:last-child{grid-column:span 2}.row-2{grid-template-columns:1fr}.entry-grid{grid-template-columns:1fr}.row-3 .panel,.row-2 .panel{height:auto}}
 @media(max-width:700px){.app{grid-template-columns:1fr}.topbar{padding:0 12px}.kpis{grid-template-columns:repeat(2,1fr)}.row-3{grid-template-columns:1fr}.row-3 .panel:last-child{grid-column:auto}.entry-grid{grid-template-columns:1fr}.topright{gap:8px}}
 </style>
 </head>
@@ -165,11 +181,11 @@ input:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px rgba(0,12
         </div>
 
         <div class="panel"><h3>OEE Trend <span>(Day-wise)</span></h3>
-          <div style="height:175px;position:relative"><canvas id="oeeTrendChart"></canvas></div>
+          <div style="height:118px;position:relative"><canvas id="oeeTrendChart"></canvas></div>
         </div>
 
         <div class="panel"><h3>Production <span>(Day-wise)</span></h3>
-          <div style="height:175px;position:relative"><canvas id="prodTrendChart"></canvas></div>
+          <div style="height:118px;position:relative"><canvas id="prodTrendChart"></canvas></div>
         </div>
       </section>
 
@@ -185,12 +201,14 @@ input:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px rgba(0,12
         </div>
 
         <div class="panel" id="ranking"><h3>Top 5 OEE Ranking <span>(OEE)</span></h3>
-          <div style="font-size:9px;color:var(--muted);margin-bottom:8px">🏆 BEST OEE</div>
-          <div class="rank-list" id="bestOeeList"></div>
-          <div style="font-size:9px;color:var(--muted);margin:12px 0 8px">⚠️ WORST OEE</div>
-          <div class="rank-list" id="worstOeeList"></div>
-          <div style="font-size:9px;color:var(--muted);margin:12px 0 8px">🛑 STOPPED MACHINES</div>
-          <div class="rank-list" id="stoppedList"></div>
+          <div class="rank-body">
+            <div style="font-size:9px;color:var(--muted);margin-bottom:5px">🏆 BEST OEE</div>
+            <div class="rank-list" id="bestOeeList"></div>
+            <div style="font-size:9px;color:var(--muted);margin:8px 0 5px">⚠️ WORST OEE</div>
+            <div class="rank-list" id="worstOeeList"></div>
+            <div style="font-size:9px;color:var(--muted);margin:8px 0 5px">🛑 STOPPED MACHINES</div>
+            <div class="rank-list" id="stoppedList"></div>
+          </div>
         </div>
       </section>
 
