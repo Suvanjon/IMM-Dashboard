@@ -87,70 +87,76 @@ main{min-width:0;display:flex;flex-direction:column}
 .row-2 .rank-idx{width:16px;height:16px;flex:0 0 16px;font-size:8px}
 .row-1{grid-template-columns:1fr}
 .panel{padding:14px}
-.panel h3{margin:0 0 12px;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:var(--teal-dark);display:flex;align-items:center;gap:8px}
-.panel h3::before{content:"";width:4px;height:14px;border-radius:2px;background:linear-gradient(180deg,var(--teal),var(--teal-light));box-shadow:0 1px 4px rgba(0,122,107,.35)}
+/* Section headings — reference .eyebrow style (amber label + short bar) */
+.panel h3{margin:0 0 12px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.16em;color:var(--amber-2);display:flex;align-items:center;gap:8px}
+.panel h3::before{content:"";width:20px;height:2px;border-radius:2px;background:var(--amber);flex:none}
 .panel h3 span{font-weight:500;color:var(--muted);text-transform:none;letter-spacing:0}
 
 /* Donut */
 .donut-wrap{display:flex;align-items:center;gap:14px;justify-content:center}
 .donut{width:115px;height:115px;border-radius:50%;display:grid;place-items:center;position:relative;flex:0 0 115px}
-.donut:before{content:"";position:absolute;inset:13px;background:#fff;border-radius:50%;box-shadow:inset 0 1px 4px rgba(20,60,70,.12)}
+.donut:before{content:"";position:absolute;inset:13px;background:var(--card);border-radius:50%}
 .donut strong{z-index:1;font-size:20px;color:var(--text)}.donut small{display:block;font-size:9px;color:var(--muted);text-align:center}
 .key{font-size:10px;color:var(--muted);display:grid;gap:9px}
 .key .dot{width:8px;height:8px;display:inline-block;border-radius:50%;margin-right:6px}
 
 /* Summary list */
-.summary-list{display:grid;gap:13px;font-size:11px}
-.summary-item{display:flex;justify-content:space-between;gap:8px;color:var(--muted)}
+.summary-list{display:grid;gap:8px;font-size:11px}
+.summary-item{display:flex;justify-content:space-between;gap:8px;color:var(--muted);padding:4px 0;border-bottom:1px solid var(--line)}
+.summary-item:last-child{border-bottom:none}
 .summary-item strong{color:var(--text)}
+.summary-item strong.green{color:var(--green)}
+.summary-item strong.red{color:var(--rose)}
 
-/* Table */
-.table-scroll{border-radius:8px}
-table{width:100%;border-collapse:collapse;font-size:10px;border:1px solid #cfe0da}
-th{text-align:center;color:#fff;font-weight:700;padding:7px 6px;border:1px solid rgba(255,255,255,.22);position:sticky;top:0;background:linear-gradient(180deg,var(--teal),var(--teal-dark));text-transform:uppercase;font-size:9px;letter-spacing:.4px}
-td{padding:7px 6px;border:1px solid #d8e6e1;color:var(--muted);text-align:center}
-tr:nth-child(even) td{background:#f4faf8}
-tr:hover td{background:#e8f4ef}
+/* Table — reference table-wrap / thead th / tbody td */
+.table-scroll{border-radius:10px;border:1px solid var(--line);background:rgba(10,17,32,.25);overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:10px;border:none;background:transparent}
+th{text-align:center;color:var(--muted);font-weight:700;padding:8px 6px;border:none;border-bottom:1px solid var(--line-2);position:sticky;top:0;background:#121d33;text-transform:uppercase;font-size:9px;letter-spacing:.08em;z-index:1}
+td{padding:6px 6px;border:none;border-bottom:1px solid var(--line);color:#dbe5f4;text-align:center}
+tbody tr:last-child td{border-bottom:none}
+tr:nth-child(even) td{background:transparent}
+tbody tr:hover td{background:rgba(255,255,255,.04)}
 .mw-name{color:var(--text);font-weight:700}
 
-/* Ranking */
+/* Ranking — reference .pill / .idx chips on dark */
 .rank-list{display:grid;gap:6px}
-.rank-item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;background:#f2f8f6;border:1px solid #d8e7e2;border-radius:8px;font-size:10px;box-shadow:0 1px 2px rgba(20,60,70,.05)}
+.rank-item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:10px;font-size:10px}
 .rank-item .rank-name{color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
-.rank-item .rank-val{color:var(--teal);font-weight:800}
-.rank-item.worst .rank-val{color:var(--red)}
-.rank-idx{width:20px;height:20px;border-radius:6px;background:linear-gradient(145deg,var(--teal),var(--teal-dark));color:#fff;display:grid;place-items:center;font-size:9px;font-weight:800;flex:0 0 20px;box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+.rank-item .rank-val{color:var(--amber-2);font-weight:800}
+.rank-item.worst .rank-val{color:var(--rose)}
+.rank-idx{width:20px;height:20px;border-radius:6px;background:linear-gradient(135deg,var(--amber-2),var(--amber));color:#1c1302;display:grid;place-items:center;font-size:9px;font-weight:800;flex:0 0 20px}
 
 /* Data entry */
 .entry-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:11px}
-.entry-box{background:#f2f8f6;border:1px solid #d8e7e2;border-radius:10px;padding:13px;box-shadow:inset 0 1px 0 #fff}
-.entry-box h4{margin:0 0 10px;font-size:9px;text-transform:uppercase;letter-spacing:.5px;color:var(--teal-dark);font-weight:800}
+.entry-box{background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:12px;padding:13px;border-top:3px solid var(--accent,var(--amber))}
+.entry-box h4{margin:0 0 10px;font-size:10px;text-transform:uppercase;letter-spacing:.12em;color:var(--text);font-weight:700}
 .entry-row{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
-.btn{background:linear-gradient(145deg,var(--teal),var(--teal-dark));color:#fff;border:1px solid var(--teal-dark);border-radius:6px;padding:8px 13px;font-size:11px;font-weight:700;cursor:pointer;letter-spacing:.3px;transition:transform .12s ease,box-shadow .12s ease;box-shadow:0 3px 8px rgba(0,90,75,.25),inset 0 1px 0 rgba(255,255,255,.25)}
-.btn:hover{transform:translateY(-1px);box-shadow:0 5px 12px rgba(0,90,75,.32),inset 0 1px 0 rgba(255,255,255,.25)}
+.btn{background:linear-gradient(135deg,var(--amber-2),var(--amber));color:#1c1302;border:1px solid rgba(247,183,51,.5);border-radius:9px;padding:8px 13px;font-size:11px;font-weight:800;cursor:pointer;letter-spacing:.3px;transition:transform .12s ease,box-shadow .12s ease,filter .12s ease;box-shadow:0 10px 22px -14px rgba(247,183,51,.6)}
+.btn:hover{transform:translateY(-1px);filter:brightness(1.06)}
 .btn.small{padding:6px 11px;font-size:10px}
-.btn.green{background:linear-gradient(145deg,#34a05a,#227a3f);border-color:#227a3f}
-.btn.green:hover{box-shadow:0 5px 12px rgba(34,122,63,.32)}
-.btn.orange{background:linear-gradient(145deg,#e6a23c,#c9831a);border-color:#c9831a}
-.btn.orange:hover{box-shadow:0 5px 12px rgba(201,131,26,.32)}
-input[type=number],input[type=text]{background:#fff;border:1px solid #cfe0da;border-radius:6px;color:var(--text);padding:8px 10px;font-size:12px;width:100%;min-width:60px;box-shadow:inset 0 1px 3px rgba(20,60,70,.08)}
-input:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px rgba(0,122,107,.12)}
+.btn.green{background:linear-gradient(135deg,#5fe8b0,var(--green));color:#052e22;border-color:rgba(61,220,151,.5)}
+.btn.green:hover{box-shadow:0 10px 22px -14px rgba(61,220,151,.7)}
+.btn.orange{background:rgba(247,183,51,.16);color:var(--amber-2);border-color:rgba(247,183,51,.35);box-shadow:none}
+.btn.orange:hover{background:rgba(247,183,51,.26);box-shadow:none}
+input[type=number],input[type=text]{background:#0e1729;border:1px solid var(--line-2);border-radius:9px;color:var(--text);padding:8px 10px;font-size:12px;width:100%;min-width:60px}
+input::placeholder{color:var(--muted);opacity:.7}
+input:focus{outline:none;border-color:var(--amber);box-shadow:0 0 0 3px rgba(247,183,51,.18)}
 .big-val{font-size:22px;font-weight:800}
 .hint{font-size:9px;color:var(--muted);margin-top:8px}
 
-.footer{text-align:center;color:#9fc4bd;font-size:9px;padding:10px;border-top:1px solid rgba(255,255,255,.08);flex:0 0 auto}
+.footer{text-align:center;color:var(--muted);font-size:9px;padding:10px;border-top:1px solid var(--line);flex:0 0 auto}
 
 /* Modal */
-.modal-overlay{position:fixed;inset:0;background:rgba(15,40,50,.5);display:flex;align-items:center;justify-content:center;z-index:100;backdrop-filter:blur(3px)}
-.modal{background:#fff;border:1px solid #cfe0da;border-radius:12px;width:min(680px,92vw);max-height:86vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 70px rgba(0,0,0,.5)}
-.modal-head{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#f4faf8,#fff)}
-.modal-title{font-size:12px;font-weight:800;letter-spacing:.5px;color:var(--teal-dark)}
+.modal-overlay{position:fixed;inset:0;background:rgba(5,10,20,.65);display:flex;align-items:center;justify-content:center;z-index:100;backdrop-filter:blur(4px)}
+.modal{background:linear-gradient(180deg,var(--card),var(--card-2));border:1px solid var(--line-2);border-top:3px solid var(--amber);border-radius:16px;width:min(680px,92vw);max-height:86vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 70px rgba(0,0,0,.6)}
+.modal-head{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.03)}
+.modal-title{font-size:12px;font-weight:700;letter-spacing:.14em;color:var(--amber-2);text-transform:uppercase}
 .modal-close{background:none;border:none;color:var(--muted);font-size:18px;cursor:pointer;padding:4px}
-.modal-close:hover{color:var(--red)}
+.modal-close:hover{color:var(--rose)}
 .modal-body{padding:18px;overflow:auto}
 .machine-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.machine-item{background:#f2f8f6;border:1px solid #d8e7e2;border-radius:8px;padding:11px 9px;font-size:10px;cursor:pointer;text-align:center;color:var(--text);font-weight:600;transition:background .12s}
-.machine-item:hover{background:var(--teal);color:#fff}
+.machine-item{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:10px;padding:11px 9px;font-size:10px;cursor:pointer;text-align:center;color:var(--text);font-weight:600;transition:background .12s}
+.machine-item:hover{background:rgba(247,183,51,.16);color:var(--amber-2)}
 .mold-entry-title{font-size:13px;font-weight:700;color:var(--text);margin-bottom:12px}
 
 @media(max-width:1100px){.kpis{grid-template-columns:repeat(4,1fr)}.row-3{grid-template-columns:1fr 1fr}.row-3 .panel:last-child{grid-column:span 2}.row-2{grid-template-columns:1fr}.entry-grid{grid-template-columns:1fr}.row-3 .panel,.row-2 .panel{height:auto}}
@@ -165,7 +171,7 @@ input:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px rgba(0,12
         <img src="logo.jpg" alt="Akij Light Engineering" style="height:38px;width:auto;border-radius:4px;background:#fff;padding:3px" />
         <div>
           <strong>Injection Molding Machine Overview</strong>
-          <div style="font-size:10px;color:#9fc4bd;margin-top:1px;letter-spacing:.3px">Real Time Production Monitoring</div>
+          <div style="font-size:10px;color:var(--muted);margin-top:1px;letter-spacing:.3px">Real Time Production Monitoring</div>
         </div>
       </div>
       <div class="topright">
@@ -178,12 +184,12 @@ input:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px rgba(0,12
       <!-- KPI cards -->
       <section class="kpis" id="kpis">
         <div class="kpi"><div style="flex:1"><div class="kpi-label">Machine Status</div><div style="display:flex;flex-direction:column;gap:8px;margin-top:8px"><div style="display:flex;justify-content:space-between;align-items:center"><span class="kpi-label" style="margin:0">Total Machines</span><span class="kpi-value blue" id="machineTotal" style="font-size:18px;margin:0">--</span></div><div style="display:flex;justify-content:space-between;align-items:center"><span class="kpi-label" style="margin:0">Running</span><span class="kpi-value green" id="machineRunning" style="font-size:18px;margin:0">--</span></div><div style="display:flex;justify-content:space-between;align-items:center"><span class="kpi-label" style="margin:0">Stop</span><span class="kpi-value red" id="machineStopped" style="font-size:18px;margin:0">--</span></div></div></div></div>
-        <div class="kpi"><div class="kpi-icon blue">▥</div><div style="flex:1"><div class="kpi-label">Overall OEE</div><div class="kpi-value blue" id="oeeVal">--%</div><div class="kpi-target">Target: 85.0%</div><div class="progress"><i id="oeeBar" style="width:0%;background:var(--blue)"></i></div></div></div>
-        <div class="kpi"><div class="kpi-icon green">▦</div><div style="flex:1"><div class="kpi-label">Availability</div><div class="kpi-value green" id="availVal">--%</div><div class="kpi-target">Target: 90.0%</div><div class="progress"><i id="availBar" style="width:0%;background:var(--green)"></i></div></div></div>
-        <div class="kpi"><div class="kpi-icon yellow">◉</div><div style="flex:1"><div class="kpi-label">Performance</div><div class="kpi-value yellow" id="perfVal">--%</div><div class="kpi-target">Target: 95.0%</div><div class="progress"><i id="perfBar" style="width:0%;background:var(--yellow)"></i></div></div></div>
-        <div class="kpi"><div class="kpi-icon purple">⬡</div><div style="flex:1"><div class="kpi-label">Quality</div><div class="kpi-value purple" id="qualityVal">--%</div><div class="kpi-target">Target: 98.0%</div><div class="progress"><i id="qualityBar" style="width:0%;background:var(--purple)"></i></div></div></div>
-        <div class="kpi"><div class="kpi-icon cyan">◷</div><div><div class="kpi-label">Running Time</div><div class="kpi-value cyan" id="runTimeVal">--</div><div class="kpi-target">Today</div></div></div>
-        <div class="kpi"><div class="kpi-icon red">⚠</div><div><div class="kpi-label">Downtime</div><div class="kpi-value red" id="downTimeVal">--</div><div class="kpi-target">Today</div></div></div>
+        <div class="kpi top-sky"><div class="kpi-icon blue">▥</div><div style="flex:1"><div class="kpi-label">Overall OEE</div><div class="kpi-value blue" id="oeeVal">--%</div><div class="kpi-target">Target: 85.0%</div><div class="progress"><i id="oeeBar" style="width:0%;background:var(--blue)"></i></div></div></div>
+        <div class="kpi top-green"><div class="kpi-icon green">▦</div><div style="flex:1"><div class="kpi-label">Availability</div><div class="kpi-value green" id="availVal">--%</div><div class="kpi-target">Target: 90.0%</div><div class="progress"><i id="availBar" style="width:0%;background:var(--green)"></i></div></div></div>
+        <div class="kpi top-amber"><div class="kpi-icon yellow">◉</div><div style="flex:1"><div class="kpi-label">Performance</div><div class="kpi-value yellow" id="perfVal">--%</div><div class="kpi-target">Target: 95.0%</div><div class="progress"><i id="perfBar" style="width:0%;background:var(--yellow)"></i></div></div></div>
+        <div class="kpi top-violet"><div class="kpi-icon purple">⬡</div><div style="flex:1"><div class="kpi-label">Quality</div><div class="kpi-value purple" id="qualityVal">--%</div><div class="kpi-target">Target: 98.0%</div><div class="progress"><i id="qualityBar" style="width:0%;background:var(--purple)"></i></div></div></div>
+        <div class="kpi top-sky"><div class="kpi-icon cyan">◷</div><div><div class="kpi-label">Running Time</div><div class="kpi-value cyan" id="runTimeVal">--</div><div class="kpi-target">Today</div></div></div>
+        <div class="kpi top-rose"><div class="kpi-icon red">⚠</div><div><div class="kpi-label">Downtime</div><div class="kpi-value red" id="downTimeVal">--</div><div class="kpi-target">Today</div></div></div>
       </section>
 
       <!-- Row: production summary + OEE trend + production trend -->
@@ -197,11 +203,11 @@ input:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px rgba(0,12
           </div>
         </div>
 
-        <div class="panel"><h3>OEE Trend <span>(Day-wise)</span></h3>
+        <div class="panel top-sky"><h3>OEE Trend <span>(Day-wise)</span></h3>
           <div style="height:118px;position:relative"><canvas id="oeeTrendChart"></canvas></div>
         </div>
 
-        <div class="panel"><h3>Production <span>(Day-wise)</span></h3>
+        <div class="panel top-green"><h3>Production <span>(Day-wise)</span></h3>
           <div style="height:118px;position:relative"><canvas id="prodTrendChart"></canvas></div>
         </div>
       </section>
@@ -217,7 +223,7 @@ input:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px rgba(0,12
           </div>
         </div>
 
-        <div class="panel" id="ranking"><h3>Top 5 OEE Ranking <span>(OEE)</span></h3>
+        <div class="panel top-amber" id="ranking"><h3>Top 5 OEE Ranking <span>(OEE)</span></h3>
           <div class="rank-body">
             <div style="font-size:9px;color:var(--muted);margin-bottom:5px">🏆 BEST OEE</div>
             <div class="rank-list" id="bestOeeList"></div>
@@ -233,7 +239,7 @@ input:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px rgba(0,12
       <section class="row row-1" id="entry">
         <div class="panel"><h3>Data Entry</h3>
           <div class="entry-grid">
-            <div class="entry-box" id="moldLoadUnloadCard" style="cursor:pointer">
+            <div class="entry-box top-green" id="moldLoadUnloadCard" style="cursor:pointer">
               <h4>Mold Load/Unload</h4>
               <div class="entry-row"><button class="btn green" id="moldSelectBtn">SELECT MACHINE</button></div>
               <div class="hint">Set mold name, actual & running cavity.</div>
@@ -244,9 +250,9 @@ input:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px rgba(0,12
                 <button class="btn orange small" id="bdLoadUnloadBtn">LOAD/UNLOAD</button>
                 <button class="btn orange small" id="bdMaintenanceBtn">MAINTENANCE</button>
               </div>
-              <div class="hint">Current breakdown: <b id="breakdownVal" style="color:var(--teal)">--</b></div>
+              <div class="hint">Current breakdown: <b id="breakdownVal" style="color:var(--amber-2)">--</b></div>
             </div>
-            <div class="entry-box" id="rejectionEntryCard" style="cursor:pointer">
+            <div class="entry-box top-sky" id="rejectionEntryCard" style="cursor:pointer">
               <h4>Rejection Entry</h4>
               <div class="entry-row"><button class="btn" id="rejectionSelectBtn">SELECT MACHINE</button></div>
               <div class="hint">Set rejection qty per machine.</div>
@@ -494,7 +500,7 @@ function renderMachineWiseTable(d) {
     // green only for connected & running machine; connected-but-stopped + offline are red
     const running = !!(info && info.ok && info.computed && info.computed.running);
     const nameColor = running ? 'var(--green)' : 'var(--red)';
-    const moldCell = mold ? `<td>${mold}</td>` : `<td style="color:#b9c6c2">--</td>`;
+    const moldCell = mold ? `<td>${mold}</td>` : `<td style="color:var(--muted)">--</td>`;
     if (info && info.ok) {
       const c = info.computed || {};
       const ct = c.ctSec == null ? '--' : fmt(c.ctSec);
@@ -504,7 +510,8 @@ function renderMachineWiseTable(d) {
       const run = c.runMs == null ? '--' : hms(c.runMs);
       const stop = c.stopMs == null ? '--' : hms(c.stopMs);
       const oee = c.oee == null ? '--' : Math.round(c.oee * 100) + '%';
-      return `<tr style="background:#e6f4ef"><td class="mw-name" style="color:${nameColor}">${m}</td>${moldCell}<td>${ct}</td><td>${cavity}</td><td>${shots}</td><td>${pieces}</td><td>${run}</td><td>${stop}</td><td>${oee}</td></tr>`;
+      const rowBg = running ? 'background:rgba(61,220,151,.08)' : 'background:rgba(255,122,138,.06)';
+      return `<tr style="${rowBg}"><td class="mw-name" style="color:${nameColor}">${m}</td>${moldCell}<td>${ct}</td><td>${cavity}</td><td>${shots}</td><td>${pieces}</td><td>${run}</td><td>${stop}</td><td>${oee}</td></tr>`;
     }
     const cfgCavity = (runningCtCfg[m] != null && runningCtCfg[m] > 0) ? int(runningCtCfg[m]) : '--';
     return `<tr><td class="mw-name" style="color:${nameColor}">${m}</td>${moldCell}<td>--</td><td>${cfgCavity}</td><td>--</td><td>--</td><td>--</td><td>${fmtBd(total)}</td><td>--</td></tr>`;
@@ -530,15 +537,15 @@ function renderOeeTrend(dailyOee) {
     data: {
       labels,
       datasets: [
-        { label: 'Overall OEE %', data: oee, backgroundColor: '#007a6b', barPercentage: .5 },
+        { label: 'Overall OEE %', data: oee, backgroundColor: '#f7b733', barPercentage: .5 },
       ],
     },
     options: {
       responsive: true, maintainAspectRatio: false,
-      plugins: { legend: { display: true, labels: { color: '#5c7380', font: { size: 9 }, boxWidth: 8 } } },
+      plugins: { legend: { display: true, labels: { color: '#94a6c2', font: { size: 9 }, boxWidth: 8 } } },
       scales: {
-        x: { ticks: { color: '#5c7380', font: { size: 9 } }, grid: { color: '#e3ecf0' } },
-        y: { ticks: { color: '#5c7380', font: { size: 9 } }, grid: { color: '#e3ecf0' }, min: 0, max: 100 },
+        x: { ticks: { color: '#94a6c2', font: { size: 9 } }, grid: { color: 'rgba(255,255,255,.05)' } },
+        y: { ticks: { color: '#94a6c2', font: { size: 9 } }, grid: { color: 'rgba(255,255,255,.06)' }, min: 0, max: 100 },
       },
     },
   });
@@ -562,15 +569,15 @@ function renderProdTrend(dailyOee) {
     data: {
       labels,
       datasets: [
-        { label: 'Good Pieces', data: good, backgroundColor: '#007a6b', barPercentage: .5 },
+        { label: 'Good Pieces', data: good, backgroundColor: '#4cc3f7', barPercentage: .5 },
       ],
     },
     options: {
       responsive: true, maintainAspectRatio: false,
-      plugins: { legend: { display: true, labels: { color: '#5c7380', font: { size: 9 }, boxWidth: 8 } } },
+      plugins: { legend: { display: true, labels: { color: '#94a6c2', font: { size: 9 }, boxWidth: 8 } } },
       scales: {
-        x: { ticks: { color: '#5c7380', font: { size: 9 } }, grid: { color: '#e3ecf0' } },
-        y: { ticks: { color: '#5c7380', font: { size: 9 } }, grid: { color: '#e3ecf0' } },
+        x: { ticks: { color: '#94a6c2', font: { size: 9 } }, grid: { color: 'rgba(255,255,255,.05)' } },
+        y: { ticks: { color: '#94a6c2', font: { size: 9 } }, grid: { color: 'rgba(255,255,255,.06)' } },
       },
     },
   });
