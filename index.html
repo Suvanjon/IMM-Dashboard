@@ -614,13 +614,13 @@ let lastStaticLoad = 0;
 const APPS_SCRIPT_URL = "";
 
 async function publicSave(body) {
-  if (!APPS_SCRIPT_URL) throw new Error('This is the public (read-only) link. Data entry only works on the local dashboard http://127.0.0.1:8788/ — or enter data directly in the Google Sheet.');
+  if (!APPS_SCRIPT_URL) throw new Error('Data entry endpoint not configured yet. Use the local dashboard http://127.0.0.1:8788/ or the Google Sheet.');
   const res = await fetch(APPS_SCRIPT_URL, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
     body: JSON.stringify(body),
   });
-  if (!res.ok) throw new Error('Save failed');
+  if (!res.ok) throw new Error('Save failed (HTTP ' + res.status + ')');
   return { ok: true };
 }
 
