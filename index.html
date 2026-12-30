@@ -611,7 +611,7 @@ let STATIC_MODE = false;
 let lastStaticLoad = 0;
 
 // Public data-entry endpoint (Google Apps Script web app URL). Set once deployed.
-const APPS_SCRIPT_URL = "";
+const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwNYpDa72ZGREitFsBOQsRCy-L47OjHujiwMsv9lgKoVEz2-QV98k-r7tQfEMx_l34eOg/exec";
 
 async function publicSave(body) {
   if (!APPS_SCRIPT_URL) throw new Error('Data entry endpoint not configured yet. Use the local dashboard http://127.0.0.1:8788/ or the Google Sheet.');
