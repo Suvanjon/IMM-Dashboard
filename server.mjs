@@ -430,6 +430,55 @@ function saveCfg() {
 }
 
 // --- HTTP server ---
+// --- Day-wise OEE / production aggregation from live-data.csv (Bangladesh UTC+6) ---
+let dailyOeeCache = { at: 0, data: [] };
+
+function computeDailyOee() {
+  if (Date.now() - dailyOeeCache.at < 15000) return dailyOeeCache.data;
+  const result = [];
+  try {
+    const content = fs.readFileSync(LIVE_DATA_LOG, "utf8");
+    const lines = content.split("\n");
+    const byDay = new Map(); // date -> { oeeSum, oeeN, pieces: Map(machine -> max) }
+    for (let i = 1; i < lines.length; i++) {
+      const line = lines[i].trim();
+      if (!line || line.startsWith("timestamp")) continue;
+      const p = line.split(",");
+      if (p.length < 12) continue;
+      // New format has the machine id in column 1 (contains "-"); old format has ct_sec there.
+      const hasMachine = !!p[1] && p[1].includes("-");
+      const ts = p[0];
+      const machine = hasMachine ? p[1] : "__legacy__";
+      const running = hasMachine ? p[6] : p[5];
+      const pieces = hasMachine ? p[4] : p[3];
+      const oeePct = hasMachine ? p[10] : p[9];
+      const d = new Date(ts);
+      if (isNaN(d.getTime())) continue;
+      const date = new Date(d.getTime() + 6 * 3600 * 1000).toISOString().slice(0, 10); // UTC+6
+      let day = byDay.get(date);
+      if (!day) { day = { oeeSum: 0, oeeN: 0, pieces: new Map() }; byDay.set(date, day); }
+      if (running === "1" && oeePct !== "" && isFinite(Number(oeePct))) {
+        day.oeeSum += Number(oeePct);
+        day.oeeN++;
+      }
+      const pc = Number(pieces);
+      if (isFinite(pc) && pc > 0) {
+        const prev = day.pieces.get(machine) || 0;
+        if (pc > prev) day.pieces.set(machine, pc);
+      }
+    }
+    for (const [date, day] of byDay) {
+      const oeeFrac = day.oeeN ? (day.oeeSum / day.oeeN) / 100 : 0;
+      let good = 0;
+      for (const v of day.pieces.values()) good += v;
+      result.push({ date, oee: oeeFrac, good });
+    }
+    result.sort((a, b) => (a.date < b.date ? -1 : 1));
+  } catch {}
+  dailyOeeCache = { at: Date.now(), data: result };
+  return result;
+}
+
 function buildDataPayload() {
   const machines = machineList.map(m => {
     const ms = machineStates[m.id] || makeMachineState();
@@ -459,6 +508,7 @@ function buildDataPayload() {
     runningCt,
     rejectionByMachine,
     aggregate: { runMs: totalRunMs, stopMs: totalStopMs, shots: totalShots, pieces: totalPieces },
+    dailyOee: computeDailyOee(),
   };
 }
 
