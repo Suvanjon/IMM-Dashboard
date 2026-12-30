@@ -450,7 +450,7 @@ const server = http.createServer(async (req, res) => {
   }
   const file = path.join(__dirname, "index.html");
   const html = fs.readFileSync(file);
-  res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+  res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store, no-cache, must-revalidate" });
   res.end(html);
 });
 

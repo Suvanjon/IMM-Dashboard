@@ -679,20 +679,21 @@ async function loadStaticPayload() {
 }
 
 async function poll() {
-  if (STATIC_MODE) {
-    if (Date.now() - lastStaticLoad < 60000) return;
-    lastStaticLoad = Date.now();
-    try { render(await loadStaticPayload()); } catch (e) {}
-    return;
-  }
   try {
     const res = await fetch('/api/data', { cache: 'no-store' });
-    if (!res.ok) throw new Error('api unavailable');
-    render(await res.json());
+    if (res.ok) {
+      STATIC_MODE = false;
+      render(await res.json());
+      return;
+    }
+    throw new Error('api unavailable');
   } catch (e) {
+    // Server unreachable — fall back to static (GitHub Pages) data, but keep trying live each poll.
     STATIC_MODE = true;
-    lastStaticLoad = Date.now();
-    try { render(await loadStaticPayload()); } catch (e2) {}
+    if (Date.now() - lastStaticLoad >= 60000) {
+      lastStaticLoad = Date.now();
+      try { render(await loadStaticPayload()); } catch (e2) {}
+    }
   }
 }
 poll();
