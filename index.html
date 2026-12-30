@@ -519,6 +519,10 @@ function renderMachineWiseTable(d) {
   el('machineWiseBody').innerHTML = rows;
 }
 
+// Vivid multi-color bar palette (matches ChartGo "Most populated countries" bar-graph style)
+const VIVID = ['#b050c7', '#31cb31', '#4164c2', '#f7b733', '#ff7a8a', '#4cc3f7', '#2aad2a', '#9f48b4', '#ff9f43', '#1fa8c9', '#a78bfa', '#e84118'];
+const colorArray = n => Array.from({ length: n }, (_, i) => VIVID[i % VIVID.length]);
+
 let oeeTrendChart = null;
 function renderOeeTrend(dailyOee) {
   const list = dailyOee || [];
@@ -529,6 +533,7 @@ function renderOeeTrend(dailyOee) {
   if (oeeTrendChart) {
     oeeTrendChart.data.labels = labels;
     oeeTrendChart.data.datasets[0].data = oee;
+    oeeTrendChart.data.datasets[0].backgroundColor = colorArray(labels.length);
     oeeTrendChart.update();
     return;
   }
@@ -537,7 +542,7 @@ function renderOeeTrend(dailyOee) {
     data: {
       labels,
       datasets: [
-        { label: 'Overall OEE %', data: oee, backgroundColor: '#f7b733', barPercentage: .5 },
+        { label: 'Overall OEE %', data: oee, backgroundColor: colorArray(labels.length), barPercentage: .5, borderRadius: 3 },
       ],
     },
     options: {
@@ -561,6 +566,7 @@ function renderProdTrend(dailyOee) {
   if (prodTrendChart) {
     prodTrendChart.data.labels = labels;
     prodTrendChart.data.datasets[0].data = good;
+    prodTrendChart.data.datasets[0].backgroundColor = colorArray(labels.length);
     prodTrendChart.update();
     return;
   }
@@ -569,7 +575,7 @@ function renderProdTrend(dailyOee) {
     data: {
       labels,
       datasets: [
-        { label: 'Good Pieces', data: good, backgroundColor: '#4cc3f7', barPercentage: .5 },
+        { label: 'Good Pieces', data: good, backgroundColor: colorArray(labels.length), barPercentage: .5, borderRadius: 3 },
       ],
     },
     options: {
