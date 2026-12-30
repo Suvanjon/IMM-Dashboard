@@ -44,5 +44,18 @@
   "rejectionByMachine": {
     "IMM-128T-PC-B1": 80
   },
-  "connectedMachine": "IMM-208T-PC-C2"
+  "connectedMachine": "IMM-208T-PC-C2",
+  "machines": [
+    { "id": "IMM-208T-PC-C1", "ip": "192.168.0.151" },
+    { "id": "IMM-208T-PC-C2", "ip": "192.168.0.152" },
+    { "id": "IMM-208T-PC-C3", "ip": "192.168.0.153" },
+    { "id": "IMM-208T-PC-C4", "ip": "192.168.0.154" },
+    { "id": "IMM-208T-PC-C5", "ip": "192.168.0.155" },
+    { "id": "IMM-258T-PC-C6", "ip": "192.168.0.156" },
+    { "id": "IMM-258T-PC-C7", "ip": "192.168.0.157" },
+    { "id": "IMM-258T-PC-C8", "ip": "192.168.0.158" },
+    { "id": "IMM-258T-PC-C9", "ip": "192.168.0.159" },
+    { "id": "IMM-250T-PP-C10", "ip": "192.168.0.160" },
+    { "id": "IMM-250T-PP-C11", "ip": "192.168.0.161" }
+  ]
 }

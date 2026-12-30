@@ -45,8 +45,8 @@ if (!machineList.length) machineList = DEFAULT_MACHINES;
 
 // --- Settings ---
 const POLL_INTERVAL_MS = Number(process.env.POLL_INTERVAL_MS || 100);
-const CONNECT_TIMEOUT_MS = Number(process.env.CONNECT_TIMEOUT_MS || 500);
-const OFFLINE_AFTER_MS = Number(process.env.OFFLINE_AFTER_MS || 8000);
+const CONNECT_TIMEOUT_MS = Number(process.env.CONNECT_TIMEOUT_MS || 2000);
+const OFFLINE_AFTER_MS = Number(process.env.OFFLINE_AFTER_MS || 12000);
 const STATE_FILE = path.join(__dirname, "state.json");
 const LIVE_DATA_LOG = path.join(__dirname, "live-data.csv");
 
@@ -257,8 +257,9 @@ function logLiveData(machineId, c) {
 
 async function pollLoop() {
   while (true) {
-    for (const m of machineList) {
-      const ms = machineStates[m.id];
+    await Promise.all(machineList.map(async (m) => {
+      let ms = machineStates[m.id];
+      if (!ms) ms = machineStates[m.id] = makeMachineState();
       const sample = await readData(m.ip);
       if (sample.ok) {
         ms.lastError = null;
@@ -268,7 +269,7 @@ async function pollLoop() {
       } else {
         ms.lastError = sample.error;
       }
-    }
+    }));
     await new Promise(r => setTimeout(r, POLL_INTERVAL_MS));
   }
 }

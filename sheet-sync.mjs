@@ -20,7 +20,7 @@ const MACHINES = [
 ];
 
 const LOG_HEADER = [
-  "Timestamp","Cycle Time (s)","Total Shot","Total Pieces","Cavity","Running",
+  "Machine","Timestamp","Cycle Time (s)","Total Shot","Total Pieces","Cavity","Running",
   "Run Time (s)","Stop Time (s)","Rejection","OEE (%)","Availability (%)",
   "Performance (%)","Quality (%)","T1","T2","T3","T4","T5","T6","T7","Mold State",
 ];
@@ -112,7 +112,7 @@ function buildSnapshot(d) {
   const pct = (x) => (x == null ? "" : (x * 100).toFixed(2));
   const temps = c.temps || [];
   return [
-    ["IMM DASHBOARD — LIVE DATA", ""],
+    ["IMM DASHBOARD — " + (d.id || "MACHINE"), ""],
     ["Last Updated", new Date().toISOString()],
     ["Connection", d.ok ? "LIVE" : "OFFLINE (showing last-known)"],
     ["", ""],
@@ -161,6 +161,7 @@ function buildLogRow(d) {
   const pct = (x) => (x == null ? "" : (x * 100).toFixed(2));
   const temps = c.temps || [];
   return [
+    d.id ?? "",
     new Date().toISOString(),
     c.ctSec ?? "",
     c.shots ?? "",
@@ -180,33 +181,32 @@ function buildLogRow(d) {
   ];
 }
 
-let lastShots = null;
+let lastShots = {};
 
 async function sync() {
   try {
     const d = await (await fetch(API)).json();
+    const list = d.machines || [];
 
-    // 1) Update the connected machine's own tab with latest values + connection status.
-    const machineTab = d.connectedMachine || "Sheet1";
-    await ensureMachineSheet(machineTab);
-    await updateValues(`${machineTab}!A1`, buildSnapshot(d));
+    // 1) Write each CONNECTED machine's snapshot to its own tab.
+    for (const m of list) {
+      if (!m.ok) continue;
+      await ensureMachineSheet(m.id);
+      await updateValues(`${m.id}!A1`, buildSnapshot(m));
+    }
 
-    // 2) Update the machines table (mold names + breakdown).
+    // 2) Update the machines overview table (mold names + breakdown).
     await updateValues("Machines!A1", buildMachines(d));
 
-    // 3) Append to Live Log only when LIVE and there is a new shot reading.
-    if (d.ok && d.computed && d.computed.shots != null) {
-      const shots = d.computed.shots;
-      if (shots !== lastShots) {
-        lastShots = shots;
-        await appendValues("Live Log!A1", [buildLogRow(d)]);
-        log(`LIVE — appended row (shots=${shots})`);
-      } else {
-        log(`LIVE — no new shot (shots=${shots})`);
+    // 3) Append to Live Log for each live machine with a new shot reading.
+    for (const m of list) {
+      if (m.ok && m.computed && m.computed.shots != null) {
+        if (lastShots[m.id] !== m.computed.shots) {
+          lastShots[m.id] = m.computed.shots;
+          await appendValues("Live Log!A1", [buildLogRow(m)]);
+          log(`LIVE ${m.id} — appended row (shots=${m.computed.shots})`);
+        }
       }
-    } else if (!d.ok) {
-      lastShots = null;
-      log(`OFFLINE — snapshot updated, no log row`);
     }
   } catch (e) {
     log("ERROR: " + (e.message || String(e)));
@@ -226,6 +226,9 @@ async function main() {
     }
   }
   await ensureLiveLogSheet();
+  for (const m of MACHINES) {
+    try { await ensureMachineSheet(m); } catch (e) { log("tab error " + m + ": " + e.message); }
+  }
   log("started. Syncing every " + INTERVAL_MS / 1000 + "s");
   await sync();
   setInterval(sync, INTERVAL_MS);

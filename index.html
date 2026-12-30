@@ -441,24 +441,27 @@ function renderOeeRanking(d) {
 function renderMachineWiseTable(d) {
   const bd = d.breakdownRecords || {};
   const moldNames = d.moldNames || {};
-  const c = d.computed || {};
-  const conn = d.connectedMachine;
+  const byId = {};
+  (d.machines || []).forEach(m => byId[m.id] = m);
   const rows = machines.map(m => {
     const rec = bd[m] || {};
     const total = (rec['Load/Unload'] || 0) + (rec['Maintenance'] || 0);
     const mold = moldNames[m] || '';
     const name = mold ? `${m} · ${mold}` : m;
-    // green only for the connected & running machine; all others red
-    const running = (m === conn) && !!c.running;
+    const info = byId[m];
+    // green only for connected & running machine; connected-but-stopped + offline are red
+    const running = !!(info && info.ok && info.computed && info.computed.running);
     const nameColor = running ? 'var(--green)' : 'var(--red)';
-    if (m === conn) {
+    if (info && info.ok) {
+      const c = info.computed || {};
       const ct = c.ctSec == null ? '--' : fmt(c.ctSec);
       const shots = c.shots == null ? '--' : int(c.shots);
       const pieces = c.pieces == null ? '--' : int(c.pieces);
       const run = c.runMs == null ? '--' : hms(c.runMs);
+      const stop = c.stopMs == null ? '--' : hms(c.stopMs);
       const oee = c.oee == null ? '--' : Math.round(c.oee * 100) + '%';
       const eff = c.availability == null ? '--' : Math.round(c.availability * 100) + '%';
-      return `<tr style="background:#e6f4ef"><td class="mw-name" style="color:${nameColor}">${name}</td><td>${ct}</td><td>${shots}</td><td>${pieces}</td><td>${run}</td><td>${fmtBd(total)}</td><td>${oee}</td><td>${eff}</td></tr>`;
+      return `<tr style="background:#e6f4ef"><td class="mw-name" style="color:${nameColor}">${name}</td><td>${ct}</td><td>${shots}</td><td>${pieces}</td><td>${run}</td><td>${stop}</td><td>${oee}</td><td>${eff}</td></tr>`;
     }
     return `<tr><td class="mw-name" style="color:${nameColor}">${name}</td><td>--</td><td>--</td><td>--</td><td>--</td><td>${fmtBd(total)}</td><td>--</td><td>--</td></tr>`;
   }).join('');
@@ -531,50 +534,62 @@ function renderProdTrend(dailyOee) {
 
 function render(d) {
   dataSnapshot = d || {};
-  const c = d.computed || {};
-  const ok = d.ok !== false;
-  const hasData = !!d.data;
-  el('liveDot').classList.toggle('off', !ok);
-  setText('liveText', ok ? 'LIVE' : 'OFFLINE');
+  const list = d.machines || [];
+  const connected = list.filter(m => m.ok);
+  const running = list.filter(m => m.ok && m.computed && m.computed.running);
+  const anyLive = connected.length > 0;
+  el('liveDot').classList.toggle('off', !anyLive);
+  setText('liveText', anyLive ? 'LIVE' : 'OFFLINE');
 
-  const oeep = c.oee == null ? null : Math.round(c.oee * 100);
-  const availp = c.availability == null ? null : Math.round(c.availability * 100);
-  const perfp = c.performance == null ? null : Math.round(c.performance * 100);
-  const qualp = c.quality == null ? null : Math.round(c.quality * 100);
+  // Aggregate metrics across connected machines
+  const avg = (fn) => {
+    let s = 0, n = 0;
+    connected.forEach(m => { const v = fn(m.computed || {}); if (v != null && isFinite(v)) { s += v; n++; } });
+    return n ? s / n : null;
+  };
+  const oeep = avg(c => c.oee == null ? null : c.oee * 100);
+  const availp = avg(c => c.availability == null ? null : c.availability * 100);
+  const perfp = avg(c => c.performance == null ? null : c.performance * 100);
+  const qualp = avg(c => c.quality == null ? null : c.quality * 100);
+  const agg = d.aggregate || {};
+  const runMs = agg.runMs || 0;
+  const stopMs = agg.stopMs || 0;
 
-  // Machine status: green (running) = connected & running machine; stop = the rest
-  const connectedRunning = (d.connectedMachine && c.running) ? 1 : 0;
-  setText('machineTotal', machines.length);
-  setText('machineRunning', connectedRunning);
-  setText('machineStopped', machines.length - connectedRunning);
+  // Machine status: running = connected & running machines; stop = the rest
+  const total = (d.totalMachines != null) ? d.totalMachines : list.length;
+  setText('machineTotal', total);
+  setText('machineRunning', running.length);
+  setText('machineStopped', total - running.length);
 
   // KPI cards
-  setHTML('oeeVal', oeep == null ? '--%' : oeep + '%');
+  setHTML('oeeVal', oeep == null ? '--%' : oeep.toFixed(1) + '%');
   setBar('oeeBar', oeep == null ? 0 : oeep);
-  setHTML('availVal', availp == null ? '--%' : availp + '%');
+  setHTML('availVal', availp == null ? '--%' : availp.toFixed(1) + '%');
   setBar('availBar', availp == null ? 0 : availp);
-  setHTML('perfVal', perfp == null ? '--%' : perfp + '%');
+  setHTML('perfVal', perfp == null ? '--%' : perfp.toFixed(1) + '%');
   setBar('perfBar', perfp == null ? 0 : perfp);
-  setHTML('qualityVal', qualp == null ? '--%' : qualp + '%');
+  setHTML('qualityVal', qualp == null ? '--%' : qualp.toFixed(1) + '%');
   setBar('qualityBar', qualp == null ? 0 : qualp);
-  setText('runTimeVal', hmsShort(c.runMs));
-  setText('downTimeVal', hmsShort(c.stopMs));
+  setText('runTimeVal', hmsShort(runMs));
+  setText('downTimeVal', hmsShort(stopMs));
 
-  // Production summary
-  const pieces = c.pieces;
-  const reject = c.rejectionQty || 0;
+  // Production summary (aggregate across connected machines)
+  const shots = agg.shots;
+  const pieces = agg.pieces;
+  let reject = 0;
+  connected.forEach(m => { const r = (m.computed || {}).rejectionQty; if (r != null && isFinite(r)) reject += r; });
   const good = pieces != null ? Math.max(0, pieces - reject) : null;
-  setText('prodShots', c.shots == null ? '--' : int(c.shots));
+  setText('prodShots', shots == null ? '--' : int(shots));
   setText('prodPieces', pieces == null ? '--' : int(pieces));
   setText('prodGood', good == null ? '--' : int(good));
-  setText('prodReject', reject == null ? '--' : int(reject));
+  setText('prodReject', int(reject));
 
   // OEE trend (day-wise)
   renderOeeTrend(d.dailyOee);
   renderProdTrend(d.dailyOee);
 
   // Data entry
-  setText('breakdownVal', c.breakdownTime == null ? '--' : fmtBd(c.breakdownTime));
+  setText('breakdownVal', '--');
 
   // Ranking + table
   renderOeeRanking(d);
@@ -624,18 +639,33 @@ async function loadStaticPayload() {
   }
   const ts = (state && state.last) ? state.last.ts : null;
   const ageMs = ts ? (Date.now() - new Date(ts).getTime()) : Infinity;
+  const ok = ageMs < 10 * 60 * 1000; // LIVE when data is fresh (<10 min old), else OFFLINE
+  const connectedMachine = (cfg && cfg.connectedMachine) || "IMM-128T-PC-B1";
+  // Build machine list from cfg.machines (or fall back to the single stored machine)
+  let machineList = [];
+  if (cfg && Array.isArray(cfg.machines) && cfg.machines.length) {
+    machineList = cfg.machines.map(m => {
+      const live = (m.id === connectedMachine);
+      return {
+        id: m.id, ip: m.ip || '',
+        ok: live && ok,
+        computed: live ? c : { running: false, runMs: 0, stopMs: 0, oee: 0, availability: 0, performance: 0, quality: 0, ctSec: null, shots: null, pieces: null, rejectionQty: cfg.rejectionQty || 0 },
+      };
+    });
+  } else {
+    machineList = [{ id: connectedMachine, ip: '', ok, computed: c }];
+  }
   return {
-    ok: ageMs < 10 * 60 * 1000, // LIVE when data is fresh (<10 min old), else OFFLINE
-    ts: ts || new Date().toISOString(),
-    data: (state && state.last) ? state.last.data : null,
-    computed: c,
+    machines: machineList,
+    totalMachines: machineList.length,
+    connectedCount: machineList.filter(m => m.ok).length,
+    runningCount: machineList.filter(m => m.ok && m.computed && m.computed.running).length,
     moldNames: (cfg && cfg.moldNames) || {},
     breakdownRecords: (cfg && cfg.breakdownRecords) || {},
     actualCt: (cfg && cfg.actualCt) || {},
     runningCt: (cfg && cfg.runningCt) || {},
     rejectionByMachine: (cfg && cfg.rejectionByMachine) || {},
-    connectedMachine: (cfg && cfg.connectedMachine) || "IMM-128T-PC-B1",
-    history: (state && state.history) || [],
+    aggregate: { runMs: c.runMs || 0, stopMs: c.stopMs || 0, shots: c.shots, pieces: c.pieces },
     dailyOee: (state && state.dailyOee) ? Object.keys(state.dailyOee).sort().map(k => state.dailyOee[k]) : [],
   };
 }
