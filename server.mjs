@@ -616,6 +616,7 @@ const port = Number(process.env.PORT || 8788);
 server.listen(port, "127.0.0.1", () => {
   console.log(`Dashboard running at http://127.0.0.1:${port}`);
   console.log(`Monitoring ${machineList.length} machines: ${machineList.map(m => `${m.id}@${m.ip}`).join(", ")}`);
+  restoreRuntime();
   pollLoop().catch(err => console.error(err));
   setInterval(pollDataEntry, 30000);
   pollDataEntry();
