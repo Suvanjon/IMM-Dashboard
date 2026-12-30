@@ -622,14 +622,20 @@ async function publicSave(body) {
 }
 
 async function saveConfig(body) {
-  if (STATIC_MODE) {
-    try { await publicSave(body); alert('Saved! Dashboard updates in ~30 seconds.'); return { ok: true }; }
-    catch (e) { alert('Save failed: ' + e.message); return null; }
-  }
+  // Always try the live server first (local dashboard), regardless of STATIC_MODE.
   try {
     const res = await fetch('/api/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-    return res.ok ? res.json() : null;
-  } catch (e) { return null; }
+    if (res.ok) return await res.json();
+  } catch (e) {}
+  // Live server not available (public/static mode) — fall back to public save.
+  try {
+    await publicSave(body);
+    alert('Saved! Dashboard updates in ~30 seconds.');
+    return { ok: true };
+  } catch (e) {
+    alert('Save failed: ' + e.message);
+    return null;
+  }
 }
 
 async function loadStaticPayload() {
