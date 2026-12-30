@@ -536,30 +536,42 @@ function render(d) {
   dataSnapshot = d || {};
   const list = d.machines || [];
   const connected = list.filter(m => m.ok);
-  const running = list.filter(m => m.ok && m.computed && m.computed.running);
+  // "active" = connected AND running machines (drives all aggregate KPIs)
+  const active = list.filter(m => m.ok && m.computed && m.computed.running);
   const anyLive = connected.length > 0;
   el('liveDot').classList.toggle('off', !anyLive);
   setText('liveText', anyLive ? 'LIVE' : 'OFFLINE');
 
-  // Aggregate metrics across connected machines
+  // AVERAGES over connected + running machines
   const avg = (fn) => {
     let s = 0, n = 0;
-    connected.forEach(m => { const v = fn(m.computed || {}); if (v != null && isFinite(v)) { s += v; n++; } });
+    active.forEach(m => { const v = fn(m.computed || {}); if (v != null && isFinite(v)) { s += v; n++; } });
     return n ? s / n : null;
   };
   const oeep = avg(c => c.oee == null ? null : c.oee * 100);
   const availp = avg(c => c.availability == null ? null : c.availability * 100);
   const perfp = avg(c => c.performance == null ? null : c.performance * 100);
   const qualp = avg(c => c.quality == null ? null : c.quality * 100);
-  const agg = d.aggregate || {};
-  const runMs = agg.runMs || 0;
-  const stopMs = agg.stopMs || 0;
+
+  // SUMS over connected + running machines
+  let runMs = 0, stopMs = 0, shots = null, pieces = null, reject = 0;
+  let haveShots = false, havePieces = false;
+  active.forEach(m => {
+    const c = m.computed || {};
+    runMs += c.runMs || 0;
+    stopMs += c.stopMs || 0;
+    if (c.shots != null && isFinite(c.shots)) { haveShots = true; shots = (shots || 0) + c.shots; }
+    if (c.pieces != null && isFinite(c.pieces)) { havePieces = true; pieces = (pieces || 0) + c.pieces; }
+    const r = c.rejectionQty; if (r != null && isFinite(r)) reject += r;
+  });
+  if (!haveShots) shots = null;
+  if (!havePieces) pieces = null;
 
   // Machine status: running = connected & running machines; stop = the rest
   const total = (d.totalMachines != null) ? d.totalMachines : list.length;
   setText('machineTotal', total);
-  setText('machineRunning', running.length);
-  setText('machineStopped', total - running.length);
+  setText('machineRunning', active.length);
+  setText('machineStopped', total - active.length);
 
   // KPI cards
   setHTML('oeeVal', oeep == null ? '--%' : oeep.toFixed(1) + '%');
@@ -573,11 +585,7 @@ function render(d) {
   setText('runTimeVal', hmsShort(runMs));
   setText('downTimeVal', hmsShort(stopMs));
 
-  // Production summary (aggregate across connected machines)
-  const shots = agg.shots;
-  const pieces = agg.pieces;
-  let reject = 0;
-  connected.forEach(m => { const r = (m.computed || {}).rejectionQty; if (r != null && isFinite(r)) reject += r; });
+  // Production summary (sum over connected + running machines)
   const good = pieces != null ? Math.max(0, pieces - reject) : null;
   setText('prodShots', shots == null ? '--' : int(shots));
   setText('prodPieces', pieces == null ? '--' : int(pieces));

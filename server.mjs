@@ -407,9 +407,10 @@ const server = http.createServer(async (req, res) => {
       const computed = ms.last?.computed || { running: false, runMs: 0, stopMs: 0, cavity: cavitySetting, cavityOpc: null, pieces: null, rejectionQty: rejectionQty, idealCycleSec: idealCycleSec, breakdownTime, moldState, availability: 0, performance: 0, quality: 0, oee: 0 };
       return { id: m.id, ip: m.ip, ok, connected: ok, error: ok ? undefined : (ms.lastError || undefined), computed };
     });
-    // aggregate totals
+    // aggregate totals — sum over connected AND running machines only
     let totalRunMs = 0, totalStopMs = 0, totalShots = 0, totalPieces = 0;
     for (const m of machines) {
+      if (!m.ok || !(m.computed && m.computed.running)) continue;
       const c = m.computed || {};
       totalRunMs += c.runMs || 0;
       totalStopMs += c.stopMs || 0;
