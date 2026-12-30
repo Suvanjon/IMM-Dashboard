@@ -184,7 +184,7 @@ input:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px rgba(0,12
           </div>
         </div>
 
-        <div class="panel" id="ranking"><h3>Top 5 OEE Ranking <span>(by breakdown time)</span></h3>
+        <div class="panel" id="ranking"><h3>Top 5 OEE Ranking <span>(OEE)</span></h3>
           <div style="font-size:9px;color:var(--muted);margin-bottom:8px">🏆 BEST OEE</div>
           <div class="rank-list" id="bestOeeList"></div>
           <div style="font-size:9px;color:var(--muted);margin:12px 0 8px">⚠️ WORST OEE</div>
@@ -422,20 +422,27 @@ function fmtBd(min) {
 }
 
 function renderOeeRanking(d) {
-  const bd = d.breakdownRecords || {};
   const moldNames = d.moldNames || {};
-  const ranked = machines.map(m => {
-    const rec = bd[m] || {};
-    const total = (rec['Load/Unload'] || 0) + (rec['Maintenance'] || 0);
-    return { machine: m, total, mold: moldNames[m] || '' };
-  }).sort((a, b) => a.total - b.total);
-  const best = ranked.slice(0, 5);
-  const worst = ranked.slice(-5).reverse();
-  const stopped = ranked.filter(r => r.total > 0).slice(-5).reverse();
-  const item = (r, i, cls) => `<div class="rank-item ${cls}"><span class="rank-idx">${i + 1}</span><span class="rank-name">${r.machine}${r.mold ? ' · ' + r.mold : ''}</span><span class="rank-val">${fmtBd(r.total)}</span></div>`;
-  el('bestOeeList').innerHTML = best.map((r, i) => item(r, i, '')).join('');
-  el('worstOeeList').innerHTML = worst.map((r, i) => item(r, i, 'worst')).join('');
-  el('stoppedList').innerHTML = stopped.length ? stopped.map((r, i) => item(r, i, 'worst')).join('') : '<div class="rank-item"><span class="rank-name">NO STOPPED MACHINES</span></div>';
+  const byId = {};
+  (d.machines || []).forEach(m => byId[m.id] = m);
+  // Use the exact OEE values shown in the Machine Wise table (connected machines only).
+  const withOee = [];
+  const stopped = [];
+  machines.forEach(m => {
+    const info = byId[m];
+    if (!info || !info.ok) return;
+    const c = info.computed || {};
+    const oee = c.oee == null ? null : Math.round(c.oee * 100);
+    const row = { machine: m, oee, mold: moldNames[m] || '' };
+    if (oee != null) withOee.push(row);
+    if (!c.running) stopped.push(row);
+  });
+  const best = [...withOee].sort((a, b) => b.oee - a.oee).slice(0, 5);
+  const worst = [...withOee].sort((a, b) => a.oee - b.oee).slice(0, 5);
+  const item = (r, i, cls, valText) => `<div class="rank-item ${cls}"><span class="rank-idx">${i + 1}</span><span class="rank-name">${r.machine}${r.mold ? ' · ' + r.mold : ''}</span><span class="rank-val">${valText != null ? valText : r.oee + '%'}</span></div>`;
+  el('bestOeeList').innerHTML = best.length ? best.map((r, i) => item(r, i, '')).join('') : '<div class="rank-item"><span class="rank-name">NO RUNNING MACHINES</span></div>';
+  el('worstOeeList').innerHTML = worst.length ? worst.map((r, i) => item(r, i, 'worst')).join('') : '<div class="rank-item"><span class="rank-name">NO RUNNING MACHINES</span></div>';
+  el('stoppedList').innerHTML = stopped.length ? stopped.map((r, i) => item(r, i, 'worst', 'STOP')).join('') : '<div class="rank-item"><span class="rank-name">NO STOPPED MACHINES</span></div>';
 }
 
 function renderMachineWiseTable(d) {

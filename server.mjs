@@ -46,9 +46,11 @@ if (!machineList.length) machineList = DEFAULT_MACHINES;
 // --- Settings ---
 const POLL_INTERVAL_MS = Number(process.env.POLL_INTERVAL_MS || 100);
 const CONNECT_TIMEOUT_MS = Number(process.env.CONNECT_TIMEOUT_MS || 30000);
-const OFFLINE_AFTER_MS = Number(process.env.OFFLINE_AFTER_MS || 45000);
+const OFFLINE_AFTER_MS = Number(process.env.OFFLINE_AFTER_MS || 15000);
 const READ_INTERVAL_MS = Number(process.env.READ_INTERVAL_MS || 1000);
-const RECONNECT_INTERVAL_MS = Number(process.env.RECONNECT_INTERVAL_MS || 5000);
+const RECONNECT_INTERVAL_MS = Number(process.env.RECONNECT_INTERVAL_MS || 3000);
+const MON_CONNECT_TIMEOUT_MS = Number(process.env.MON_CONNECT_TIMEOUT_MS || 8000);
+const CREATE_SESSION_TIMEOUT_MS = Number(process.env.CREATE_SESSION_TIMEOUT_MS || 10000);
 const STATE_FILE = path.join(__dirname, "state.json");
 const LIVE_DATA_LOG = path.join(__dirname, "live-data.csv");
 
@@ -169,40 +171,92 @@ async function readData(ip) {
 // Persistent sessions avoid connect/disconnect churn that these OPC UA servers handle poorly.
 const monitoredIds = new Set();
 
+// Never allow a rejection from a timed-out / abandoned OPC UA call to crash the server.
+process.on("unhandledRejection", (err) => {
+  console.error("unhandledRejection (ignored):", err && err.message ? err.message : err);
+});
+
+// Best-effort forced close of all underlying TCP sockets of an OPC UA client.
+// Guarantees blocked connect/read/session-close calls fail immediately instead of hanging.
+function forceDestroySockets(root) {
+  if (!root) return;
+  const seen = new Set();
+  const queue = [{ o: root, d: 0 }];
+  let count = 0;
+  while (queue.length && count < 400) {
+    const { o, d } = queue.shift();
+    if (!o || typeof o !== "object" || seen.has(o)) continue;
+    seen.add(o);
+    count++;
+    try {
+      if (typeof o.destroy === "function" && typeof o.write === "function" && ("remotePort" in o || "localPort" in o || "connecting" in o)) {
+        try { o.destroy(); } catch {}
+        continue;
+      }
+      if (d >= 4) continue;
+      for (const k of Object.keys(o)) {
+        if (k === "_events" || k === "_eventsCount" || k === "socket") {
+          const v = o[k];
+          if (v && typeof v === "object") queue.push({ o: v, d: d + 1 });
+          continue;
+        }
+        const v = o[k];
+        if (v && typeof v === "object" && typeof v !== "function") queue.push({ o: v, d: d + 1 });
+      }
+    } catch {}
+  }
+}
+
 async function runMachineMonitor(m) {
   const ms = machineStates[m.id];
   const ep = `opc.tcp://${m.ip}:4840`;
   let client = null;
   let session = null;
 
-  const teardown = async () => {
-    try { if (session) await session.close(); } catch {}
-    try { if (client) await client.disconnect(); } catch {}
-    session = null; client = null;
+  // Non-blocking teardown: NEVER await session.close() (it hangs for the session timeout
+  // on dead connections, which previously kept machines stuck OFFLINE for minutes).
+  const teardown = () => {
+    const oldSession = session;
+    const oldClient = client;
+    session = null;
+    client = null;
+    if (oldClient) {
+      try { oldClient.disconnect().catch(() => {}); } catch {}
+      setTimeout(() => { try { forceDestroySockets(oldClient); } catch {} }, 300).unref();
+      setTimeout(() => { try { forceDestroySockets(oldClient); } catch {} }, 2000).unref();
+    } else if (oldSession) {
+      try { oldSession.close().catch(() => {}); } catch {}
+    }
   };
 
   while (true) {
     if (!session) {
+      // Fresh client per connection attempt so no state leaks from a dead connection.
+      const c = OPCUAClient.create({
+        endpointMustExist: false,
+        connectionStrategy: { maxRetry: 0 },
+        requestedSessionTimeout: 60000,
+        keepAliveInterval: 5000,
+        keepSessionAlive: true,
+      });
+      client = c;
       try {
-        client = OPCUAClient.create({
-          endpointMustExist: false,
-          connectionStrategy: { maxRetry: 0 },
-          requestedSessionTimeout: 120000,
-        });
-        await withTimeout(client.connect(ep), CONNECT_TIMEOUT_MS, "connect timeout");
-        session = await client.createSession();
+        await withTimeout(c.connect(ep), MON_CONNECT_TIMEOUT_MS, "connect timeout");
+        if (client !== c) throw new Error("superseded connection attempt");
+        session = await withTimeout(c.createSession(), CREATE_SESSION_TIMEOUT_MS, "createSession timeout");
         ms.lastError = null;
-        ms.lastSuccessAt = Date.now();
       } catch (e) {
         ms.lastError = e.message;
-        await teardown();
+        teardown();
         await new Promise(r => setTimeout(r, RECONNECT_INTERVAL_MS));
         continue;
       }
     }
     try {
+      const s = session;
       const toRead = nodes.map(([, nodeId]) => ({ nodeId, attributeId: AttributeIds.Value }));
-      const results = await withTimeout(session.read(toRead), 5000, "read timeout");
+      const results = await withTimeout(s.read(toRead), 6000, "read timeout");
+      if (session !== s) continue; // session was replaced while reading
       const out = {};
       results.forEach((r, i) => { out[nodes[i][0]] = r.value?.value ?? null; });
       const sample = { ok: true, ts: new Date().toISOString(), endpoint: ep, data: out };
@@ -210,11 +264,12 @@ async function runMachineMonitor(m) {
       ms.lastSuccessAt = Date.now();
       updateState(sample, ms, m.id);
       if (ms.last?.computed) logLiveData(m.id, ms.last.computed);
+      await new Promise(r => setTimeout(r, READ_INTERVAL_MS));
     } catch (e) {
       ms.lastError = e.message;
-      await teardown();
+      teardown();
+      // Reconnect right away (no extra sleep after a dropped session) so recovery is fast.
     }
-    await new Promise(r => setTimeout(r, READ_INTERVAL_MS));
   }
 }
 
