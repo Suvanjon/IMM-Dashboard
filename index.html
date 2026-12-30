@@ -178,7 +178,7 @@ input:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px rgba(0,12
         <div class="panel" id="machines"><h3>Machine Wise <span>(12 Machines)</span></h3>
           <div class="table-scroll">
             <table>
-              <thead><tr><th>Machine Name</th><th>CT</th><th>Total Shot</th><th>Total Pieces</th><th>Run Time</th><th>Stop Time</th><th>OEE</th><th>Efficiency</th></tr></thead>
+              <thead><tr><th>Machine Name</th><th>Mold Name</th><th>CT</th><th>Total Shot</th><th>Total Pieces</th><th>Run Time</th><th>Stop Time</th><th>OEE</th></tr></thead>
               <tbody id="machineWiseBody"></tbody>
             </table>
           </div>
@@ -447,11 +447,11 @@ function renderMachineWiseTable(d) {
     const rec = bd[m] || {};
     const total = (rec['Load/Unload'] || 0) + (rec['Maintenance'] || 0);
     const mold = moldNames[m] || '';
-    const name = mold ? `${m} · ${mold}` : m;
     const info = byId[m];
     // green only for connected & running machine; connected-but-stopped + offline are red
     const running = !!(info && info.ok && info.computed && info.computed.running);
     const nameColor = running ? 'var(--green)' : 'var(--red)';
+    const moldCell = mold ? `<td>${mold}</td>` : `<td style="color:#b9c6c2">--</td>`;
     if (info && info.ok) {
       const c = info.computed || {};
       const ct = c.ctSec == null ? '--' : fmt(c.ctSec);
@@ -460,10 +460,9 @@ function renderMachineWiseTable(d) {
       const run = c.runMs == null ? '--' : hms(c.runMs);
       const stop = c.stopMs == null ? '--' : hms(c.stopMs);
       const oee = c.oee == null ? '--' : Math.round(c.oee * 100) + '%';
-      const eff = c.availability == null ? '--' : Math.round(c.availability * 100) + '%';
-      return `<tr style="background:#e6f4ef"><td class="mw-name" style="color:${nameColor}">${name}</td><td>${ct}</td><td>${shots}</td><td>${pieces}</td><td>${run}</td><td>${stop}</td><td>${oee}</td><td>${eff}</td></tr>`;
+      return `<tr style="background:#e6f4ef"><td class="mw-name" style="color:${nameColor}">${m}</td>${moldCell}<td>${ct}</td><td>${shots}</td><td>${pieces}</td><td>${run}</td><td>${stop}</td><td>${oee}</td></tr>`;
     }
-    return `<tr><td class="mw-name" style="color:${nameColor}">${name}</td><td>--</td><td>--</td><td>--</td><td>--</td><td>${fmtBd(total)}</td><td>--</td><td>--</td></tr>`;
+    return `<tr><td class="mw-name" style="color:${nameColor}">${m}</td>${moldCell}<td>--</td><td>--</td><td>--</td><td>--</td><td>${fmtBd(total)}</td><td>--</td></tr>`;
   }).join('');
   el('machineWiseBody').innerHTML = rows;
 }
