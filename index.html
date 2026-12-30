@@ -30,7 +30,7 @@ body{margin:0;background:
 .app{min-height:100vh;display:grid;grid-template-columns:1fr;max-width:1600px;margin:auto;background:transparent}
 
 main{min-width:0;display:flex;flex-direction:column}
-.topbar{height:60px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 22px;flex:0 0 auto;background:rgba(10,17,32,.88);backdrop-filter:blur(14px);box-shadow:0 6px 18px -14px rgba(0,0,0,.6);position:relative}
+.topbar{height:60px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 22px;flex:0 0 auto;background:rgba(10,17,32,.88);backdrop-filter:blur(14px);box-shadow:0 6px 18px -14px rgba(0,0,0,.6);position:sticky;top:0;z-index:50}
 .topbar::after{content:"";position:absolute;bottom:-1px;left:30%;width:40%;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,var(--amber),var(--amber-2),transparent);box-shadow:0 0 10px rgba(247,183,51,.45)}
 .topbar strong{font-size:15px;color:var(--text);letter-spacing:.2px}
 .topbar .sub{font-size:10px;color:var(--muted);margin-top:1px;letter-spacing:.3px}
@@ -782,8 +782,6 @@ setInterval(tickClock, 1000);
 
 // ---- Fullscreen slideshow (presentation mode) ----
 let slideshowActive = false;
-let slideshowTimer = null;
-const SLIDESHOW_INTERVAL_MS = 8000;
 
 function isFullscreen() {
   return !!(document.fullscreenElement || document.webkitFullscreenElement);
@@ -805,25 +803,12 @@ function startSlideshow() {
   slideshowActive = true;
   updateSlideshowBtn();
   enterFullscreen();
-  // Start at the top, then cycle through sections.
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-  slideshowTimer = setInterval(() => {
-    if (!slideshowActive) return;
-    const secs = document.querySelectorAll('.content > section');
-    if (!secs.length) return;
-    const now = window.scrollY;
-    let next = 0;
-    for (let k = 0; k < secs.length; k++) {
-      if (secs[k].offsetTop > now + 20) { next = k; break; }
-      next = (k + 1) % secs.length;
-    }
-    secs[next].scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }, SLIDESHOW_INTERVAL_MS);
+  // Always show from the top — no auto-scroll / animated jumps.
+  window.scrollTo(0, 0);
 }
 function stopSlideshow() {
   slideshowActive = false;
   updateSlideshowBtn();
-  if (slideshowTimer) { clearInterval(slideshowTimer); slideshowTimer = null; }
   if (isFullscreen()) exitFullscreen();
 }
 el('slideshowBtn').addEventListener('click', () => {
