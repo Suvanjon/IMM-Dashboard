@@ -105,25 +105,28 @@ async function ensureLiveLogSheet() {
   }
 }
 
-async function ensureMachineSheet(name) {
+let knownSheets = null;   // cached set of sheet titles (avoid re-GET every call)
+const headerWritten = new Set();
+
+async function getSheetTitles() {
   const data = await sheetsReq("GET", `spreadsheets/${SHEET_ID}`);
-  const sheets = data.sheets || [];
-  const has = sheets.some((s) => s.properties && s.properties.title === name);
-  if (!has) {
+  return new Set((data.sheets || []).map(s => s.properties.title));
+}
+
+async function ensureMachineSheet(name) {
+  if (!knownSheets) knownSheets = await getSheetTitles();
+  if (!knownSheets.has(name)) {
     await sheetsReq("POST", `spreadsheets/${SHEET_ID}:batchUpdate`, {
       requests: [{ addSheet: { properties: { title: name } } }],
     });
+    knownSheets.add(name);
   }
-  // Ensure the live-log header is present at the log row (A26).
-  try {
-    const r = await sheetsReq("GET", `spreadsheets/${SHEET_ID}/values/${encRange(`${name}!${LOG_HEADER_RANGE}`)}`);
-    const rows = r.values || [];
-    if (rows.length === 0) {
-      await updateValues(`${name}!${LOG_HEADER_RANGE}`, [LOG_HEADER]);
-    }
-  } catch {
-    await updateValues(`${name}!${LOG_HEADER_RANGE}`, [LOG_HEADER]);
-  }
+}
+
+async function ensureLogHeader(name) {
+  if (headerWritten.has(name)) return;
+  await updateValues(`${name}!${LOG_HEADER_RANGE}`, [LOG_HEADER]);
+  headerWritten.add(name);
 }
 
 function buildSnapshot(d) {
@@ -211,6 +214,7 @@ async function sync() {
     for (const m of list) {
       if (!m.ok) continue;
       await ensureMachineSheet(m.id);
+      await ensureLogHeader(m.id);
       await updateValues(`${m.id}!A1`, buildSnapshot(m));
     }
 
@@ -243,10 +247,6 @@ async function main() {
       log("Still no token after 2 min — exiting. Run oauth-auth.mjs, authorize, then restart sheet-sync.");
       process.exit(1);
     }
-  }
-  await ensureLiveLogSheet();
-  for (const m of MACHINES) {
-    try { await ensureMachineSheet(m); } catch (e) { log("tab error " + m + ": " + e.message); }
   }
   log("started. Syncing every " + INTERVAL_MS / 1000 + "s");
   await sync();
