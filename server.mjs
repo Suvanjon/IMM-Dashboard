@@ -53,6 +53,7 @@ const MON_CONNECT_TIMEOUT_MS = Number(process.env.MON_CONNECT_TIMEOUT_MS || 8000
 const CREATE_SESSION_TIMEOUT_MS = Number(process.env.CREATE_SESSION_TIMEOUT_MS || 10000);
 const STATE_FILE = path.join(__dirname, "state.json");
 const LIVE_DATA_LOG = path.join(__dirname, "live-data.csv");
+const RUNTIME_FILE = path.join(__dirname, "runtime.json");
 
 // --- OPC UA node map (both machine types) ---
 const nodes = [
@@ -150,6 +151,35 @@ function shiftDateKey(date) {
   let day = Date.UTC(shifted.getUTCFullYear(), shifted.getUTCMonth(), shifted.getUTCDate());
   if (shifted.getUTCHours() < SHIFT_HOUR) day -= 24 * 3600 * 1000;
   return new Date(day).toISOString().slice(0, 10);
+}
+
+// --- Persist running time per machine per shift, so run/stop/OEE survive reconnects & restarts ---
+let runtimeState = {};
+try { runtimeState = JSON.parse(fs.readFileSync(RUNTIME_FILE, "utf8")) || {}; } catch {}
+
+function restoreRuntime() {
+  const now = Date.now();
+  const shiftStart = getShiftStart(now);
+  for (const m of machineList) {
+    const ms = machineStates[m.id];
+    const saved = runtimeState[m.id];
+    if (saved && Number.isFinite(Number(saved.runMs)) && Number(saved.shiftStartTs) === shiftStart) {
+      ms.shiftStartTs = shiftStart;
+      ms.runMs = Number(saved.runMs);
+      ms.stopMs = Math.max(0, now - shiftStart - ms.runMs);
+    }
+  }
+}
+
+function persistRuntime() {
+  try {
+    const out = {};
+    for (const m of machineList) {
+      const ms = machineStates[m.id];
+      if (ms && ms.shiftStartTs != null) out[m.id] = { shiftStartTs: ms.shiftStartTs, runMs: ms.runMs };
+    }
+    fs.writeFileSync(RUNTIME_FILE, JSON.stringify(out));
+  } catch {}
 }
 
 async function readData(ip) {
@@ -314,18 +344,19 @@ function updateState(sample, ms, machineId) {
   const running = ms.lastShotsChangeTs != null && (now - ms.lastShotsChangeTs) <= 90000;
   ms.running = running;
 
-  // run/stop counters per shift
+  // run/stop counters per shift (production day: 8 AM → 8 AM, persisted across restarts)
   const shiftStart = getShiftStart(now);
   if (ms.shiftStartTs == null || shiftStart > ms.shiftStartTs) {
     ms.shiftStartTs = shiftStart;
     ms.runMs = 0;
-    ms.stopMs = 0;
   }
   if (ms.lastSampleTs != null) {
     const dt = Math.max(0, Math.min(10000, now - ms.lastSampleTs));
-    if (running) ms.runMs += dt; else ms.stopMs += dt;
+    if (running) ms.runMs += dt;
   }
   ms.lastSampleTs = now;
+  // Downtime = everything since shift start that wasn't running (covers disconnects & restarts).
+  ms.stopMs = Math.max(0, now - ms.shiftStartTs - ms.runMs);
 
   const temps = isMachineB
     ? [1, 2, 3, 4, 5, 6, 7].map(i => n(d[`TempZ${i}Now`]))
@@ -527,6 +558,7 @@ function saveState() {
     const payload = buildDataPayload();
     payload.savedAt = new Date().toISOString();
     fs.writeFileSync(STATE_FILE, JSON.stringify(payload));
+    persistRuntime();
   } catch {}
 }
 
