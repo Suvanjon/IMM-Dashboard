@@ -50,7 +50,7 @@ main{min-width:0;display:flex;flex-direction:column}
 .blue{color:var(--blue)}.green{color:var(--green)}.yellow{color:var(--yellow)}.purple{color:var(--purple)}.red{color:var(--red)}.cyan{color:var(--cyan)}
 
 .row{display:grid;gap:11px}
-.row-3{grid-template-columns:1.25fr 1.25fr .7fr}
+.row-3{grid-template-columns:.7fr 1.25fr 1.25fr}
 .row-2{grid-template-columns:1fr 1.5fr}
 .row-1{grid-template-columns:1fr}
 .panel{padding:14px}
@@ -153,16 +153,8 @@ input:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px rgba(0,12
         <div class="kpi"><div class="kpi-icon red">⚠</div><div><div class="kpi-label">Downtime</div><div class="kpi-value red" id="downTimeVal">--</div><div class="kpi-target">Today</div></div></div>
       </section>
 
-      <!-- Row: OEE trend + production trend + summary -->
+      <!-- Row: production summary + OEE trend + production trend -->
       <section class="row row-3">
-        <div class="panel"><h3>OEE Trend <span>(Day-wise)</span></h3>
-          <div style="height:175px;position:relative"><canvas id="oeeTrendChart"></canvas></div>
-        </div>
-
-        <div class="panel"><h3>Production <span>(Day-wise)</span></h3>
-          <div style="height:175px;position:relative"><canvas id="prodTrendChart"></canvas></div>
-        </div>
-
         <div class="panel" id="summary"><h3>Production Summary <span>(Today)</span></h3>
           <div class="summary-list">
             <div class="summary-item">▤ Total Shot <strong id="prodShots">--</strong></div>
@@ -170,6 +162,14 @@ input:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px rgba(0,12
             <div class="summary-item">◉ Good Pieces <strong class="green" id="prodGood">--</strong></div>
             <div class="summary-item">⚠ Reject Pieces <strong class="red" id="prodReject">--</strong></div>
           </div>
+        </div>
+
+        <div class="panel"><h3>OEE Trend <span>(Day-wise)</span></h3>
+          <div style="height:175px;position:relative"><canvas id="oeeTrendChart"></canvas></div>
+        </div>
+
+        <div class="panel"><h3>Production <span>(Day-wise)</span></h3>
+          <div style="height:175px;position:relative"><canvas id="prodTrendChart"></canvas></div>
         </div>
       </section>
 
