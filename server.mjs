@@ -163,10 +163,15 @@ function restoreRuntime() {
   for (const m of machineList) {
     const ms = machineStates[m.id];
     const saved = runtimeState[m.id];
-    if (saved && Number.isFinite(Number(saved.runMs)) && Number(saved.shiftStartTs) === shiftStart) {
-      ms.shiftStartTs = shiftStart;
+    if (saved && Number.isFinite(Number(saved.runMs)) && Number(saved.shiftStartTs) >= shiftStart) {
+      ms.shiftStartTs = Number(saved.shiftStartTs);
       ms.runMs = Number(saved.runMs);
-      ms.stopMs = Math.max(0, now - shiftStart - ms.runMs);
+      ms.stopMs = Math.max(0, now - ms.shiftStartTs - ms.runMs);
+    } else {
+      // Fresh start (no persisted history) — begin accumulating from now.
+      ms.shiftStartTs = now;
+      ms.runMs = 0;
+      ms.stopMs = 0;
     }
   }
 }
