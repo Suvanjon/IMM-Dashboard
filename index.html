@@ -42,6 +42,8 @@ main{min-width:0;display:flex;flex-direction:column}
 .slideshow-btn svg{width:18px;height:18px;display:block}
 .slideshow-btn:hover{color:var(--amber-2);border-color:rgba(247,183,51,.45);background:rgba(247,183,51,.12)}
 .slideshow-btn.active{color:#1c1302;background:linear-gradient(135deg,var(--amber-2),var(--amber));border-color:rgba(247,183,51,.5)}
+/* In slideshow/fullscreen: use the full width (no left/right empty margin) */
+body.slideshow .app{max-width:none;margin:0}
 
 .content{padding:14px;display:grid;gap:12px;flex:1}
 .kpis{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:11px}
@@ -799,29 +801,17 @@ function exitFullscreen() {
   if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
   else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
 }
-// Scale the whole dashboard down so it fits the screen with no scrolling.
-function fitToScreen() {
-  const app = document.querySelector('.app');
-  if (!app) return;
-  app.style.zoom = '';
-  const h = app.scrollHeight;
-  const vh = window.innerHeight;
-  if (h > vh && vh > 0) app.style.zoom = (vh / h).toFixed(4);
-}
 function startSlideshow() {
   slideshowActive = true;
   updateSlideshowBtn();
+  document.body.classList.add('slideshow');
   enterFullscreen();
   window.scrollTo(0, 0);
-  // Wait for fullscreen to resize the viewport, then fit content.
-  setTimeout(fitToScreen, 150);
-  setTimeout(fitToScreen, 600);
 }
 function stopSlideshow() {
   slideshowActive = false;
   updateSlideshowBtn();
-  const app = document.querySelector('.app');
-  if (app) app.style.zoom = '';
+  document.body.classList.remove('slideshow');
   if (isFullscreen()) exitFullscreen();
 }
 el('slideshowBtn').addEventListener('click', () => {
@@ -829,13 +819,10 @@ el('slideshowBtn').addEventListener('click', () => {
 });
 document.addEventListener('fullscreenchange', () => {
   if (!isFullscreen() && slideshowActive) stopSlideshow();
-  else if (isFullscreen() && slideshowActive) fitToScreen();
 });
 document.addEventListener('webkitfullscreenchange', () => {
   if (!isFullscreen() && slideshowActive) stopSlideshow();
-  else if (isFullscreen() && slideshowActive) fitToScreen();
 });
-window.addEventListener('resize', () => { if (slideshowActive) fitToScreen(); });
 
 </script>
 </body>
