@@ -96,6 +96,17 @@ async function ensureLiveLogSheet() {
   }
 }
 
+async function ensureMachineSheet(name) {
+  const data = await sheetsReq("GET", `spreadsheets/${SHEET_ID}`);
+  const sheets = data.sheets || [];
+  const has = sheets.some((s) => s.properties && s.properties.title === name);
+  if (!has) {
+    await sheetsReq("POST", `spreadsheets/${SHEET_ID}:batchUpdate`, {
+      requests: [{ addSheet: { properties: { title: name } } }],
+    });
+  }
+}
+
 function buildSnapshot(d) {
   const c = d.computed || {};
   const pct = (x) => (x == null ? "" : (x * 100).toFixed(2));
@@ -175,8 +186,10 @@ async function sync() {
   try {
     const d = await (await fetch(API)).json();
 
-    // 1) Always update the snapshot (Sheet1) with latest values + connection status.
-    await updateValues("Sheet1!A1", buildSnapshot(d));
+    // 1) Update the connected machine's own tab with latest values + connection status.
+    const machineTab = d.connectedMachine || "Sheet1";
+    await ensureMachineSheet(machineTab);
+    await updateValues(`${machineTab}!A1`, buildSnapshot(d));
 
     // 2) Update the machines table (mold names + breakdown).
     await updateValues("Machines!A1", buildMachines(d));
