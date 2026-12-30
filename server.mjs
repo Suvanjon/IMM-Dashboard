@@ -45,7 +45,7 @@ if (!machineList.length) machineList = DEFAULT_MACHINES;
 
 // --- Settings ---
 const POLL_INTERVAL_MS = Number(process.env.POLL_INTERVAL_MS || 100);
-const CONNECT_TIMEOUT_MS = Number(process.env.CONNECT_TIMEOUT_MS || 15000);
+const CONNECT_TIMEOUT_MS = Number(process.env.CONNECT_TIMEOUT_MS || 12000);
 const OFFLINE_AFTER_MS = Number(process.env.OFFLINE_AFTER_MS || 30000);
 const READ_INTERVAL_MS = Number(process.env.READ_INTERVAL_MS || 1000);
 const RECONNECT_INTERVAL_MS = Number(process.env.RECONNECT_INTERVAL_MS || 3000);
@@ -165,55 +165,23 @@ async function readData(ip) {
   }
 }
 
-// Persistent per-machine monitor: connect once, then read repeatedly.
+// Per-machine monitor: connect → read → disconnect each cycle (fresh state, robust to flaky machines).
 const monitoredIds = new Set();
 
 async function runMachineMonitor(m) {
   const ms = machineStates[m.id];
-  const ep = `opc.tcp://${m.ip}:4840`;
-  let client = null;
-  let session = null;
-
-  const teardown = async () => {
-    try { if (session) await session.close(); } catch {}
-    try { if (client) await client.disconnect(); } catch {}
-    session = null; client = null;
-  };
-
   while (true) {
-    if (!session) {
-      try {
-        client = OPCUAClient.create({
-          endpointMustExist: false,
-          connectionStrategy: { maxRetry: 0 },
-          requestedSessionTimeout: 120000,
-        });
-        await withTimeout(client.connect(ep), CONNECT_TIMEOUT_MS, "connect timeout");
-        session = await client.createSession();
-        ms.lastError = null;
-        ms.lastSuccessAt = Date.now();
-      } catch (e) {
-        ms.lastError = e.message;
-        await teardown();
-        await new Promise(r => setTimeout(r, RECONNECT_INTERVAL_MS));
-        continue;
-      }
-    }
-    try {
-      const toRead = nodes.map(([, nodeId]) => ({ nodeId, attributeId: AttributeIds.Value }));
-      const results = await withTimeout(session.read(toRead), 5000, "read timeout");
-      const out = {};
-      results.forEach((r, i) => { out[nodes[i][0]] = r.value?.value ?? null; });
-      const sample = { ok: true, ts: new Date().toISOString(), endpoint: ep, data: out };
+    const sample = await readData(m.ip);
+    if (sample.ok) {
       ms.lastError = null;
       ms.lastSuccessAt = Date.now();
       updateState(sample, ms, m.id);
       if (ms.last?.computed) logLiveData(m.id, ms.last.computed);
-    } catch (e) {
-      ms.lastError = e.message;
-      await teardown();
+      await new Promise(r => setTimeout(r, READ_INTERVAL_MS));
+    } else {
+      ms.lastError = sample.error;
+      await new Promise(r => setTimeout(r, RECONNECT_INTERVAL_MS));
     }
-    await new Promise(r => setTimeout(r, READ_INTERVAL_MS));
   }
 }
 
