@@ -638,43 +638,44 @@ async function loadStaticPayload() {
     fetch('state.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null),
     fetch('cfg.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null),
   ]);
-  const c = (state && state.last && state.last.computed) ? Object.assign({}, state.last.computed) : {};
-  if (cfg) {
-    if (c.rejectionQty == null) c.rejectionQty = cfg.rejectionQty;
-    if (cfg.idealCycleSec != null) c.idealCycleSec = cfg.idealCycleSec;
-    c.breakdownTime = cfg.breakdownTime;
-    c.moldState = cfg.moldState;
+  const cfgData = cfg || {};
+
+  // New multi-machine state.json (same shape as /api/data)
+  if (state && Array.isArray(state.machines) && state.machines.length) {
+    const ageMs = state.savedAt ? (Date.now() - new Date(state.savedAt).getTime()) : Infinity;
+    const fresh = ageMs < 10 * 60 * 1000; // LIVE when snapshot <10 min old
+    const machines = state.machines.map(m => ({ ...m, ok: fresh ? !!m.ok : false, connected: fresh ? !!m.ok : false }));
+    return {
+      machines,
+      connectedCount: fresh ? (state.connectedCount || 0) : 0,
+      runningCount: fresh ? (state.runningCount || 0) : 0,
+      totalMachines: state.totalMachines || machines.length,
+      moldNames: state.moldNames || cfgData.moldNames || {},
+      breakdownRecords: state.breakdownRecords || cfgData.breakdownRecords || {},
+      actualCt: state.actualCt || cfgData.actualCt || {},
+      runningCt: state.runningCt || cfgData.runningCt || {},
+      rejectionByMachine: state.rejectionByMachine || cfgData.rejectionByMachine || {},
+      aggregate: state.aggregate || { runMs: 0, stopMs: 0, shots: null, pieces: null },
+    };
   }
-  const ts = (state && state.last) ? state.last.ts : null;
-  const ageMs = ts ? (Date.now() - new Date(ts).getTime()) : Infinity;
-  const ok = ageMs < 10 * 60 * 1000; // LIVE when data is fresh (<10 min old), else OFFLINE
-  const connectedMachine = (cfg && cfg.connectedMachine) || "IMM-128T-PC-B1";
-  // Build machine list from cfg.machines (or fall back to the single stored machine)
-  let machineList = [];
-  if (cfg && Array.isArray(cfg.machines) && cfg.machines.length) {
-    machineList = cfg.machines.map(m => {
-      const live = (m.id === connectedMachine);
-      return {
-        id: m.id, ip: m.ip || '',
-        ok: live && ok,
-        computed: live ? c : { running: false, runMs: 0, stopMs: 0, oee: 0, availability: 0, performance: 0, quality: 0, ctSec: null, shots: null, pieces: null, rejectionQty: cfg.rejectionQty || 0 },
-      };
-    });
-  } else {
-    machineList = [{ id: connectedMachine, ip: '', ok, computed: c }];
-  }
+
+  // Fallback: build machine list from cfg only (no live data)
+  const cfgMachines = Array.isArray(cfgData.machines) ? cfgData.machines : [];
+  const machines = cfgMachines.map(m => ({
+    id: m.id, ip: m.ip || '', ok: false, connected: false,
+    computed: { running: false, runMs: 0, stopMs: 0, oee: 0, availability: 0, performance: 0, quality: 0, ctSec: null, shots: null, pieces: null, rejectionQty: cfgData.rejectionQty || 0 },
+  }));
   return {
-    machines: machineList,
-    totalMachines: machineList.length,
-    connectedCount: machineList.filter(m => m.ok).length,
-    runningCount: machineList.filter(m => m.ok && m.computed && m.computed.running).length,
-    moldNames: (cfg && cfg.moldNames) || {},
-    breakdownRecords: (cfg && cfg.breakdownRecords) || {},
-    actualCt: (cfg && cfg.actualCt) || {},
-    runningCt: (cfg && cfg.runningCt) || {},
-    rejectionByMachine: (cfg && cfg.rejectionByMachine) || {},
-    aggregate: { runMs: c.runMs || 0, stopMs: c.stopMs || 0, shots: c.shots, pieces: c.pieces },
-    dailyOee: (state && state.dailyOee) ? Object.keys(state.dailyOee).sort().map(k => state.dailyOee[k]) : [],
+    machines,
+    connectedCount: 0,
+    runningCount: 0,
+    totalMachines: machines.length,
+    moldNames: cfgData.moldNames || {},
+    breakdownRecords: cfgData.breakdownRecords || {},
+    actualCt: cfgData.actualCt || {},
+    runningCt: cfgData.runningCt || {},
+    rejectionByMachine: cfgData.rejectionByMachine || {},
+    aggregate: { runMs: 0, stopMs: 0, shots: null, pieces: null },
   };
 }
 

@@ -375,6 +375,46 @@ function saveCfg() {
 }
 
 // --- HTTP server ---
+function buildDataPayload() {
+  const machines = machineList.map(m => {
+    const ms = machineStates[m.id] || makeMachineState();
+    const ok = ms.lastSuccessAt != null && (Date.now() - ms.lastSuccessAt) < OFFLINE_AFTER_MS;
+    const computed = ms.last?.computed || { running: false, runMs: 0, stopMs: 0, cavity: cavitySetting, cavityOpc: null, pieces: null, rejectionQty: rejectionQty, idealCycleSec: idealCycleSec, breakdownTime, moldState, availability: 0, performance: 0, quality: 0, oee: 0 };
+    return { id: m.id, ip: m.ip, ok, connected: ok, error: ok ? undefined : (ms.lastError || undefined), computed };
+  });
+  let totalRunMs = 0, totalStopMs = 0, totalShots = 0, totalPieces = 0;
+  for (const m of machines) {
+    if (!m.ok || !(m.computed && m.computed.running)) continue;
+    const c = m.computed || {};
+    totalRunMs += c.runMs || 0;
+    totalStopMs += c.stopMs || 0;
+    totalShots += c.shots || 0;
+    totalPieces += c.pieces || 0;
+  }
+  const connectedCount = machines.filter(m => m.ok).length;
+  const runningCount = machines.filter(m => m.ok && m.computed?.running).length;
+  return {
+    machines,
+    connectedCount,
+    runningCount,
+    totalMachines: machineList.length,
+    moldNames,
+    breakdownRecords,
+    actualCt,
+    runningCt,
+    rejectionByMachine,
+    aggregate: { runMs: totalRunMs, stopMs: totalStopMs, shots: totalShots, pieces: totalPieces },
+  };
+}
+
+function saveState() {
+  try {
+    const payload = buildDataPayload();
+    payload.savedAt = new Date().toISOString();
+    fs.writeFileSync(STATE_FILE, JSON.stringify(payload));
+  } catch {}
+}
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, "http://127.0.0.1");
   if (url.pathname === "/api/config" && req.method === "POST") {
@@ -402,36 +442,7 @@ const server = http.createServer(async (req, res) => {
     return;
   }
   if (url.pathname === "/api/data") {
-    const machines = machineList.map(m => {
-      const ms = machineStates[m.id] || makeMachineState();
-      const ok = ms.lastSuccessAt != null && (Date.now() - ms.lastSuccessAt) < OFFLINE_AFTER_MS;
-      const computed = ms.last?.computed || { running: false, runMs: 0, stopMs: 0, cavity: cavitySetting, cavityOpc: null, pieces: null, rejectionQty: rejectionQty, idealCycleSec: idealCycleSec, breakdownTime, moldState, availability: 0, performance: 0, quality: 0, oee: 0 };
-      return { id: m.id, ip: m.ip, ok, connected: ok, error: ok ? undefined : (ms.lastError || undefined), computed };
-    });
-    // aggregate totals — sum over connected AND running machines only
-    let totalRunMs = 0, totalStopMs = 0, totalShots = 0, totalPieces = 0;
-    for (const m of machines) {
-      if (!m.ok || !(m.computed && m.computed.running)) continue;
-      const c = m.computed || {};
-      totalRunMs += c.runMs || 0;
-      totalStopMs += c.stopMs || 0;
-      totalShots += c.shots || 0;
-      totalPieces += c.pieces || 0;
-    }
-    const connectedCount = machines.filter(m => m.ok).length;
-    const runningCount = machines.filter(m => m.ok && m.computed?.running).length;
-    const payload = {
-      machines,
-      connectedCount,
-      runningCount,
-      totalMachines: machineList.length,
-      moldNames,
-      breakdownRecords,
-      actualCt,
-      runningCt,
-      rejectionByMachine,
-      aggregate: { runMs: totalRunMs, stopMs: totalStopMs, shots: totalShots, pieces: totalPieces },
-    };
+    const payload = buildDataPayload();
     res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
     res.end(JSON.stringify(payload));
     return;
@@ -461,4 +472,6 @@ server.listen(port, "127.0.0.1", () => {
   pollLoop().catch(err => console.error(err));
   setInterval(pollDataEntry, 30000);
   pollDataEntry();
+  saveState();
+  setInterval(saveState, 5000);
 });
