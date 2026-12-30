@@ -178,7 +178,7 @@ input:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px rgba(0,12
         <div class="panel" id="machines"><h3>Machine Wise <span>(12 Machines)</span></h3>
           <div class="table-scroll">
             <table>
-              <thead><tr><th>Machine Name</th><th>Mold Name</th><th>CT</th><th>Total Shot</th><th>Total Pieces</th><th>Run Time</th><th>Stop Time</th><th>OEE</th></tr></thead>
+              <thead><tr><th>Machine Name</th><th>Mold Name</th><th>CT</th><th>Cavity</th><th>Total Shot</th><th>Total Pieces</th><th>Run Time</th><th>Stop Time</th><th>OEE</th></tr></thead>
               <tbody id="machineWiseBody"></tbody>
             </table>
           </div>
@@ -441,6 +441,7 @@ function renderOeeRanking(d) {
 function renderMachineWiseTable(d) {
   const bd = d.breakdownRecords || {};
   const moldNames = d.moldNames || {};
+  const runningCtCfg = d.runningCt || {};
   const byId = {};
   (d.machines || []).forEach(m => byId[m.id] = m);
   const rows = machines.map(m => {
@@ -455,14 +456,16 @@ function renderMachineWiseTable(d) {
     if (info && info.ok) {
       const c = info.computed || {};
       const ct = c.ctSec == null ? '--' : fmt(c.ctSec);
+      const cavity = c.cavity == null ? '--' : int(c.cavity);
       const shots = c.shots == null ? '--' : int(c.shots);
       const pieces = c.pieces == null ? '--' : int(c.pieces);
       const run = c.runMs == null ? '--' : hms(c.runMs);
       const stop = c.stopMs == null ? '--' : hms(c.stopMs);
       const oee = c.oee == null ? '--' : Math.round(c.oee * 100) + '%';
-      return `<tr style="background:#e6f4ef"><td class="mw-name" style="color:${nameColor}">${m}</td>${moldCell}<td>${ct}</td><td>${shots}</td><td>${pieces}</td><td>${run}</td><td>${stop}</td><td>${oee}</td></tr>`;
+      return `<tr style="background:#e6f4ef"><td class="mw-name" style="color:${nameColor}">${m}</td>${moldCell}<td>${ct}</td><td>${cavity}</td><td>${shots}</td><td>${pieces}</td><td>${run}</td><td>${stop}</td><td>${oee}</td></tr>`;
     }
-    return `<tr><td class="mw-name" style="color:${nameColor}">${m}</td>${moldCell}<td>--</td><td>--</td><td>--</td><td>--</td><td>${fmtBd(total)}</td><td>--</td></tr>`;
+    const cfgCavity = (runningCtCfg[m] != null && runningCtCfg[m] > 0) ? int(runningCtCfg[m]) : '--';
+    return `<tr><td class="mw-name" style="color:${nameColor}">${m}</td>${moldCell}<td>--</td><td>${cfgCavity}</td><td>--</td><td>--</td><td>--</td><td>${fmtBd(total)}</td><td>--</td></tr>`;
   }).join('');
   el('machineWiseBody').innerHTML = rows;
 }
