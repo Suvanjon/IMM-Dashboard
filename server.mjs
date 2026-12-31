@@ -281,6 +281,7 @@ async function runMachineMonitor(m) {
         endpointMustExist: false,
         connectionStrategy: { maxRetry: 0 },
         requestedSessionTimeout: 120000,
+        defaultTransactionTimeout: 30000,
         keepAliveInterval: 10000,
         keepSessionAlive: true,
       });
@@ -300,7 +301,7 @@ async function runMachineMonitor(m) {
     try {
       const s = session;
       const toRead = nodes.map(([, nodeId]) => ({ nodeId, attributeId: AttributeIds.Value }));
-      const results = await withTimeout(s.read(toRead), 6000, "read timeout");
+      const results = await withTimeout(s.read(toRead), 15000, "read timeout");
       if (session !== s) continue; // session was replaced while reading
       const out = {};
       results.forEach((r, i) => { out[nodes[i][0]] = r.value?.value ?? null; });
