@@ -46,11 +46,11 @@ if (!machineList.length) machineList = DEFAULT_MACHINES;
 // --- Settings ---
 const POLL_INTERVAL_MS = Number(process.env.POLL_INTERVAL_MS || 100);
 const CONNECT_TIMEOUT_MS = Number(process.env.CONNECT_TIMEOUT_MS || 30000);
-const OFFLINE_AFTER_MS = Number(process.env.OFFLINE_AFTER_MS || 15000);
+const OFFLINE_AFTER_MS = Number(process.env.OFFLINE_AFTER_MS || 60000);
 const READ_INTERVAL_MS = Number(process.env.READ_INTERVAL_MS || 1000);
 const RECONNECT_INTERVAL_MS = Number(process.env.RECONNECT_INTERVAL_MS || 3000);
-const MON_CONNECT_TIMEOUT_MS = Number(process.env.MON_CONNECT_TIMEOUT_MS || 8000);
-const CREATE_SESSION_TIMEOUT_MS = Number(process.env.CREATE_SESSION_TIMEOUT_MS || 10000);
+const MON_CONNECT_TIMEOUT_MS = Number(process.env.MON_CONNECT_TIMEOUT_MS || 15000);
+const CREATE_SESSION_TIMEOUT_MS = Number(process.env.CREATE_SESSION_TIMEOUT_MS || 20000);
 const STATE_FILE = path.join(__dirname, "state.json");
 const LIVE_DATA_LOG = path.join(__dirname, "live-data.csv");
 const RUNTIME_FILE = path.join(__dirname, "runtime.json");
@@ -280,8 +280,8 @@ async function runMachineMonitor(m) {
       const c = OPCUAClient.create({
         endpointMustExist: false,
         connectionStrategy: { maxRetry: 0 },
-        requestedSessionTimeout: 60000,
-        keepAliveInterval: 5000,
+        requestedSessionTimeout: 120000,
+        keepAliveInterval: 10000,
         keepSessionAlive: true,
       });
       client = c;
