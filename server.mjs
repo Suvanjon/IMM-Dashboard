@@ -46,7 +46,7 @@ if (!machineList.length) machineList = DEFAULT_MACHINES;
 // --- Settings ---
 const POLL_INTERVAL_MS = Number(process.env.POLL_INTERVAL_MS || 100);
 const CONNECT_TIMEOUT_MS = Number(process.env.CONNECT_TIMEOUT_MS || 30000);
-const OFFLINE_AFTER_MS = Number(process.env.OFFLINE_AFTER_MS || 60000);
+const OFFLINE_AFTER_MS = Number(process.env.OFFLINE_AFTER_MS || 180000);
 const READ_INTERVAL_MS = Number(process.env.READ_INTERVAL_MS || 100);
 const RECONNECT_INTERVAL_MS = Number(process.env.RECONNECT_INTERVAL_MS || 3000);
 const MON_CONNECT_TIMEOUT_MS = Number(process.env.MON_CONNECT_TIMEOUT_MS || 15000);
