@@ -47,7 +47,7 @@ if (!machineList.length) machineList = DEFAULT_MACHINES;
 const POLL_INTERVAL_MS = Number(process.env.POLL_INTERVAL_MS || 100);
 const CONNECT_TIMEOUT_MS = Number(process.env.CONNECT_TIMEOUT_MS || 30000);
 const OFFLINE_AFTER_MS = Number(process.env.OFFLINE_AFTER_MS || 60000);
-const READ_INTERVAL_MS = Number(process.env.READ_INTERVAL_MS || 1000);
+const READ_INTERVAL_MS = Number(process.env.READ_INTERVAL_MS || 100);
 const RECONNECT_INTERVAL_MS = Number(process.env.RECONNECT_INTERVAL_MS || 3000);
 const MON_CONNECT_TIMEOUT_MS = Number(process.env.MON_CONNECT_TIMEOUT_MS || 15000);
 const CREATE_SESSION_TIMEOUT_MS = Number(process.env.CREATE_SESSION_TIMEOUT_MS || 20000);
@@ -111,6 +111,7 @@ function makeMachineState() {
     lastShots: null,
     lastShotsChangeTs: null,
     running: false,
+    lastLogTs: 0,
   };
 }
 const machineStates = {};
@@ -309,7 +310,12 @@ async function runMachineMonitor(m) {
       ms.lastError = null;
       ms.lastSuccessAt = Date.now();
       updateState(sample, ms, m.id);
-      if (ms.last?.computed) logLiveData(m.id, ms.last.computed);
+      // Throttle CSV logging to ~1s per machine so the file doesn't bloat at high read rates.
+      const logNow = Date.now();
+      if (ms.last?.computed && logNow - ms.lastLogTs >= 1000) {
+        ms.lastLogTs = logNow;
+        logLiveData(m.id, ms.last.computed);
+      }
       await new Promise(r => setTimeout(r, READ_INTERVAL_MS));
     } catch (e) {
       ms.lastError = e.message;
