@@ -763,7 +763,7 @@ async function poll() {
   } catch (e) {
     // Server unreachable — fall back to static (GitHub Pages) data, but keep trying live each poll.
     STATIC_MODE = true;
-    if (Date.now() - lastStaticLoad >= 60000) {
+    if (Date.now() - lastStaticLoad >= 10000) {
       lastStaticLoad = Date.now();
       try { render(await loadStaticPayload()); } catch (e2) {}
     }

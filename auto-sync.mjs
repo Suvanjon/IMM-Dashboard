@@ -1,7 +1,7 @@
 import { execSync } from "child_process";
 
 const DIR = "D:/IMM-Dashboard";
-const INTERVAL_MS = 5 * 60 * 1000; // every 5 minutes
+const INTERVAL_MS = 30 * 1000; // every 30 seconds
 
 function sync() {
   try {
@@ -19,6 +19,6 @@ function sync() {
   }
 }
 
-console.log("[auto-sync] started — committing data every 5 minutes");
+console.log("[auto-sync] started — committing data every 30 seconds");
 sync(); // initial run
 setInterval(sync, INTERVAL_MS);
