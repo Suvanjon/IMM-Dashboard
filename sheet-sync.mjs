@@ -129,6 +129,16 @@ async function ensureLogHeader(name) {
   headerWritten.add(name);
 }
 
+async function ensureStateSheet() {
+  if (!knownSheets) knownSheets = await getSheetTitles();
+  if (!knownSheets.has("State")) {
+    await sheetsReq("POST", `spreadsheets/${SHEET_ID}:batchUpdate`, {
+      requests: [{ addSheet: { properties: { title: "State" } } }],
+    });
+    knownSheets.add("State");
+  }
+}
+
 function buildSnapshot(d) {
   const c = d.computed || {};
   const pct = (x) => (x == null ? "" : (x * 100).toFixed(2));
@@ -221,7 +231,11 @@ async function sync() {
     // 2) Update the machines overview table (mold names + breakdown).
     await updateValues("Machines!A1", buildMachines(d));
 
-    // 3) Append each live machine's log row to its OWN tab (below the snapshot).
+    // 3) Write a compact live-state snapshot for the public link (near-instant).
+    await ensureStateSheet();
+    await updateValues("State!A1", [[JSON.stringify(d)]]);
+
+    // 4) Append each live machine's log row to its OWN tab (below the snapshot).
     for (const m of list) {
       if (m.ok && m.computed && m.computed.shots != null) {
         if (lastShots[m.id] !== m.computed.shots) {
