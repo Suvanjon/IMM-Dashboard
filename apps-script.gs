@@ -64,6 +64,18 @@ function doPost(e) {
 }
 
 function doGet(e) {
-  return ContentService.createTextOutput('IMM Dashboard data entry endpoint OK')
-    .setMimeType(ContentService.MimeType.TEXT);
+  try {
+    // Serve the live-state snapshot (written by sheet-sync to the "State" tab).
+    // The public link fetches this for near-instant live data.
+    const ss = SpreadsheetApp.openById(SHEET_ID);
+    const sheet = ss.getSheetByName('State');
+    if (!sheet) throw new Error('State sheet not found');
+    const value = sheet.getRange('A1').getValue();
+    if (!value) throw new Error('State empty');
+    return ContentService.createTextOutput(String(value))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ ok: false, error: String(err) }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
 }

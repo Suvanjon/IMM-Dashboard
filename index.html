@@ -706,6 +706,19 @@ async function saveConfig(body) {
 }
 
 async function loadStaticPayload() {
+  // 1) Try the live Apps Script snapshot first — near-instant (updated by sheet-sync every ~30s,
+  //    no GitHub Pages deploy delay). Same shape as /api/data.
+  try {
+    const live = await fetch(APPS_SCRIPT_URL, { cache: 'no-store' });
+    if (live.ok) {
+      const data = await live.json();
+      if (data && Array.isArray(data.machines) && data.machines.length) {
+        return data;
+      }
+    }
+  } catch (e) {}
+
+  // 2) Fall back to the committed state.json (GitHub Pages).
   const [state, cfg] = await Promise.all([
     fetch('state.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null),
     fetch('cfg.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null),
